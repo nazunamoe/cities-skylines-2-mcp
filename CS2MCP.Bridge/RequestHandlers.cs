@@ -405,10 +405,19 @@ namespace CS2MCP
                 return BridgeResponse.Error(400, "provide ?speed=0..8 and/or ?paused=true|false");
             }
 
+            // Pausing by hand ends a timed run; otherwise its target frame would
+            // pause the game again some time after it is resumed.
+            bool timedRunCancelled = sim.selectedSpeed <= 0f && m_System.AutoPauseTargetFrame != 0;
+            if (timedRunCancelled)
+            {
+                m_System.SetAutoPause(0);
+            }
+
             return BridgeResponse.Json(new
             {
                 paused = sim.selectedSpeed <= 0f,
                 selectedSpeed = sim.selectedSpeed,
+                timedRunCancelled,
             });
         }
 

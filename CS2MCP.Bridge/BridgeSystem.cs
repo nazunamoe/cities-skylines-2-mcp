@@ -87,6 +87,8 @@ namespace CS2MCP
             base.OnGameLoadingComplete(purpose, mode);
             m_FrameIndexAtLoad = m_SimulationSystem.frameIndex;
             SimulationHasTickedSinceLoad = false;
+            // The target frame belongs to the previous city.
+            SetAutoPause(0);
         }
 
         [Preserve]

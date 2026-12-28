@@ -156,7 +156,7 @@ server.registerTool(
     description:
       "Control the simulation clock: pause/unpause the game and/or set the simulation speed " +
       "(0 = paused, 1 = normal, 2 = double, 4 = fastest UI speed; values up to 8 are accepted). " +
-      "Returns the resulting state.",
+      "Pausing also cancels a timed run started by cs2_run_simulation. Returns the resulting state.",
     inputSchema: {
       paused: z.boolean().optional().describe("true to pause, false to resume"),
       speed: z.number().min(0).max(8).optional().describe("simulation speed multiplier (0-8)"),
