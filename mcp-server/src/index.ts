@@ -996,6 +996,16 @@ server.registerTool(
   },
 );
 
+registerJsonTool(
+  "cs2_list_mods",
+  "List mods",
+  "Code mods the game has loaded (with version, load errors and whether each is local) and all mods in the active " +
+    "Paradox Mods playset. Works in the main menu, a city and the editor. Use before testing assets to check that " +
+    "the intended test playset is active; it cannot switch playsets. restartRequired=true means recent mod changes " +
+    "need a game restart.",
+  "/game/mods",
+);
+
 registerJsonTool("cs2_list_saves", "List saves", "List saved games with their ids.", "/game/saves");
 
 server.registerTool(

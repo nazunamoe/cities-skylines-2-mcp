@@ -50,6 +50,14 @@
       <HintPath>$(ManagedDLLPath)\Colossal.IO.AssetDatabase.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Colossal.PSI.Common">
+      <HintPath>$(ManagedDLLPath)\Colossal.PSI.Common.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.PSI.PdxSdk">
+      <HintPath>$(ManagedDLLPath)\Colossal.PSI.PdxSdk.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Colossal.Collections">
       <HintPath>$(ManagedDLLPath)\Colossal.Collections.dll</HintPath>
       <Private>false</Private>

@@ -139,6 +139,8 @@ namespace CS2MCP
                     return SaveGame(request);
                 case "/game/maps":
                     return ListMaps();
+                case "/game/mods":
+                    return ListMods(request);
                 case "/game/saves":
                     return ListGameSaves();
                 case "/game/themes":

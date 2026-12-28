@@ -131,6 +131,10 @@ test("editor placement, props, saves and clean screenshots reach the right route
   request = await call("cs2_list_objects", { category: "prop" });
   assert.equal(request.url.searchParams.get("category"), "prop");
 
+  request = await call("cs2_list_mods", {});
+  assert.equal(request.method, "GET");
+  assert.equal(request.url.pathname, "/game/mods");
+
   assert.equal((await call("cs2_list_saves", {})).method, "GET");
   request = await call("cs2_load_save", { saveId: "abc" });
   assert.equal(request.method, "POST");
