@@ -123,6 +123,12 @@ namespace CS2MCP
             }
             while (m_Pending.TryDequeue(out BridgeRequest request))
             {
+                // The client was already told that this request timed out and will not run.
+                if (!request.TryBegin())
+                {
+                    Mod.Log.Info($"skipping timed-out request {request.Method} {request.Path}");
+                    continue;
+                }
                 BridgeResponse response;
                 try
                 {

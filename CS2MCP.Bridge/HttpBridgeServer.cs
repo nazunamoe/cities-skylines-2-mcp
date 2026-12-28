@@ -144,8 +144,19 @@ namespace CS2MCP
 
             m_EnqueueToMainThread(request);
             BridgeResponse response = request.WaitForResponse(MainThreadTimeoutMs);
-            return response ?? BridgeResponse.Error(503,
-                "simulation thread did not respond within 10s (game still loading, or bridge system disabled)");
+            if (response != null)
+            {
+                return response;
+            }
+            if (request.TryAbandon())
+            {
+                return BridgeResponse.Error(503,
+                    "simulation thread did not respond within 10s (game still loading or saving, or bridge system disabled); " +
+                    "the request was cancelled and will not run, so it is safe to retry");
+            }
+            // Already running: it may have finished just now, or may still finish later.
+            return request.WaitForResponse(0) ?? BridgeResponse.Error(504,
+                "the request started but did not finish within 10s; it may still complete, so check the result before retrying");
         }
 
         private bool IsLoopbackHost(string host)

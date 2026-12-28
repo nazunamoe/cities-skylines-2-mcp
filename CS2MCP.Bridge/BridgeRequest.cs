@@ -25,6 +25,20 @@ namespace CS2MCP
         private readonly TaskCompletionSource<BridgeResponse> m_Completion =
             new TaskCompletionSource<BridgeResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        private readonly RequestGate m_Gate = new RequestGate();
+
+        /// <summary>False when the client already gave up: the request must not run.</summary>
+        public bool TryBegin()
+        {
+            return m_Gate.TryBegin();
+        }
+
+        /// <summary>False when the game thread already started the request.</summary>
+        public bool TryAbandon()
+        {
+            return m_Gate.TryAbandon();
+        }
+
         public bool TryGetInt(string key, out int value)
         {
             value = 0;
