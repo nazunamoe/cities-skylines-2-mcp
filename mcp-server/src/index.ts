@@ -961,7 +961,7 @@ server.registerTool(
 registerJsonTool(
   "cs2_tiles_info",
   "Get map tile info",
-  "Owned/total map tiles, tiles available to purchase and upkeep settings. (Purchasing via API arrives in v0.9.)",
+  "Owned/total map tiles, tiles available to purchase and upkeep settings. List tiles with cs2_list_map_tiles and buy them with cs2_buy_map_tiles.",
   "/city/tiles",
 );
 
