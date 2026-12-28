@@ -7,10 +7,15 @@
  * CS2_BRIDGE_URL environment variable).
  */
 import "dotenv/config";
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { waitForSimulation } from "./simulation-wait.js";
+
+const { version: VERSION } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 const BRIDGE_URL = (process.env.CS2_BRIDGE_URL ?? "http://127.0.0.1:8642").replace(/\/+$/, "");
 const BRIDGE_TOKEN = process.env.CS2MCP_TOKEN?.trim() ?? "";
@@ -69,7 +74,7 @@ function errorResult(err: unknown) {
   return { content: [{ type: "text" as const, text: message }], isError: true };
 }
 
-const server = new McpServer({ name: "cs2-mcp", version: "0.8.0" });
+const server = new McpServer({ name: "cs2-mcp", version: VERSION });
 
 server.registerTool(
   "cs2_ping",
@@ -2227,4 +2232,4 @@ registerJsonTool(
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error(`cs2-mcp 0.8.0 running on stdio (bridge: ${BRIDGE_URL})`);
+console.error(`cs2-mcp ${VERSION} running on stdio (bridge: ${BRIDGE_URL})`);

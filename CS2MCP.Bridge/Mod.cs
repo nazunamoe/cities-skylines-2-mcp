@@ -7,7 +7,9 @@ namespace CS2MCP
     public sealed class Mod : IMod
     {
         public const string Name = "CS2MCP";
-        public const string Version = "0.9.0";
+
+        /// <summary>From &lt;Version&gt; in CS2MCP.Bridge.csproj.</summary>
+        public static readonly string Version = typeof(Mod).Assembly.GetName().Version.ToString(3);
 
         public static readonly ILog Log = LogManager.GetLogger(Name).SetShowsErrorsInUI(false);
 
