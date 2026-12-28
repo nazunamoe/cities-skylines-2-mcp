@@ -93,6 +93,8 @@ namespace CS2MCP
                     return GetZoneTypes();
                 case "/build/zone":
                     return ZoneArea(request);
+                case "/build/editor/place":
+                    return PlaceInEditor(request);
                 case "/build/demolish":
                     return Demolish(request);
                 case "/city/buildings":

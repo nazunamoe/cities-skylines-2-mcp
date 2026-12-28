@@ -163,10 +163,18 @@ namespace CS2MCP
 
         private BridgeResponse ListObjects(BridgeRequest request)
         {
-            if (!TryGetCity(out _, out BridgeResponse error))
+            if (!TryGetCityOrEditor(out _, out BridgeResponse error))
             {
                 return error;
             }
+            string category = request.Query.TryGetValue("category", out string rawCategory)
+                ? rawCategory.ToLowerInvariant()
+                : "tree";
+            if (category != "tree" && category != "prop")
+            {
+                return BridgeResponse.Error(400, "category must be 'tree' (trees and plants) or 'prop'");
+            }
+            EntityQuery objectQuery = category == "prop" ? PlacedPropQuery : StandaloneObjectQuery;
             request.Query.TryGetValue("query", out string search);
             int limit = request.TryGetInt("limit", out int rawLimit) ? math.clamp(rawLimit, 1, 500) : 100;
             bool hasCenter = request.TryGetFloat("x", out float x) & request.TryGetFloat("z", out float z);
@@ -176,7 +184,7 @@ namespace CS2MCP
             PrefabSystem prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             var results = new List<object>();
             int total = 0;
-            using (NativeArray<Entity> entities = StandaloneObjectQuery.ToEntityArray(Allocator.Temp))
+            using (NativeArray<Entity> entities = objectQuery.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity entity in entities)
                 {
@@ -207,7 +215,8 @@ namespace CS2MCP
             {
                 totalMatches = total,
                 returned = results.Count,
-                note = "standalone trees/plants; use entity index+version with /build/demolish",
+                category,
+                note = "standalone objects only (no building sub-objects); use entity index+version with /build/demolish",
                 objects = results,
             });
         }

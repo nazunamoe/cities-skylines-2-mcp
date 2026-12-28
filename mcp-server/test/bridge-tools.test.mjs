@@ -101,3 +101,42 @@ test("PR 4 tools preserve POST mutations, GET diagnostics, encoding and dry runs
     assert.ok(tools.tools.some((tool) => tool.name === name), `Missing tool: ${name}`);
   }
 });
+
+test("editor placement, props, saves and clean screenshots reach the right routes", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const call = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.ok(!result.isError, JSON.stringify(result));
+    return requests.at(-1);
+  };
+  let request = await call("cs2_editor_place_asset", { prefab: "My Bench + Lamp" });
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/build/editor/place");
+  assert.equal(request.url.searchParams.get("prefab"), "My Bench + Lamp");
+  assert.ok(!request.url.searchParams.has("x"));
+
+  request = await call("cs2_editor_place_asset", { prefab: "Bench", x: 0, z: -8, y: 5, rotation: 90 });
+  assert.equal(request.url.searchParams.get("x"), "0");
+  assert.equal(request.url.searchParams.get("z"), "-8");
+  assert.equal(request.url.searchParams.get("y"), "5");
+  assert.equal(request.url.searchParams.get("rotation"), "90");
+
+  const count = requests.length;
+  const partial = await client.callTool({ name: "cs2_editor_place_asset", arguments: { prefab: "Bench", x: 0 } });
+  assert.equal(partial.isError, true);
+  assert.equal(requests.length, count);
+
+  request = await call("cs2_find_prefabs", { category: "prop", query: "bench" });
+  assert.equal(request.url.searchParams.get("category"), "prop");
+  request = await call("cs2_list_objects", { category: "prop" });
+  assert.equal(request.url.searchParams.get("category"), "prop");
+
+  assert.equal((await call("cs2_list_saves", {})).method, "GET");
+  request = await call("cs2_load_save", { saveId: "abc" });
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/game/load");
+  assert.equal(request.url.searchParams.get("saveId"), "abc");
+
+  request = await call("cs2_screenshot", { clean: true });
+  assert.equal(request.url.searchParams.get("clean"), "true");
+});

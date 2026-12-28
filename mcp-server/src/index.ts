@@ -407,14 +407,14 @@ server.registerTool(
   {
     title: "Search placeable prefabs",
     description:
-      "Search the game's building or road prefabs by name substring. Returns exact prefab names " +
-      "needed by cs2_place_building, plus their type and locked state. Example queries: 'school', " +
+      "Search the game's prefabs by name substring, in a city or in the editor. Returns exact prefab names " +
+      "needed by cs2_place_building and cs2_editor_place_asset, plus their type and locked state. Example queries: 'school', " +
       "'FireHouse', 'WindTurbine', 'Highway'.",
     inputSchema: {
       category: z
-        .enum(["building", "road", "net", "tree"])
+        .enum(["building", "road", "net", "tree", "prop"])
         .optional()
-        .describe("Prefab category (default building); 'net' = all networks incl. train tracks, pipes, power lines, pedestrian paths"),
+        .describe("Prefab category (default building); 'net' = all networks incl. train tracks, pipes, power lines, pedestrian paths; 'prop' = other static objects"),
       query: z.string().optional().describe("Case-insensitive name substring filter"),
       limit: z.number().int().min(1).max(200).optional().describe("Max results (default 50)"),
     },
@@ -435,9 +435,9 @@ server.registerTool(
 server.registerTool(
   "cs2_place_building",
   {
-    title: "Place a building",
+    title: "Place a building, tree or prop",
     description:
-      "Place a building in the world at the given map coordinates (x, z in meters; the map is roughly " +
+      "Place a building, tree or prop in the world at the given map coordinates (x, z in meters; the map is roughly " +
       "-7000 to +7000 on each axis, use cs2_list_buildings to see coordinates of existing buildings for " +
       "reference). Height is sampled from the terrain automatically. The game validates the placement " +
       "(collisions, terrain, water) and the call fails with an explanation if blocked. Costs city money " +
@@ -456,6 +456,40 @@ server.registerTool(
     if (force) params.set("force", "true");
     try {
       return jsonResult(await bridgeJson(`/build/place?${bridgeQueryString(params)}`, 15_000));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_editor_place_asset",
+  {
+    title: "Place an asset in the editor",
+    description:
+      "Place a building, tree or prop in the scene of the game's asset editor, which must already be open " +
+      "(cs2_game_state reports gameMode 'Editor'). Without x and z the asset goes to the point the camera looks at. " +
+      "Height follows the terrain unless y is given. This does not import, save or publish the asset. " +
+      "Verify the result with cs2_screenshot; get its entity id with cs2_list_buildings or cs2_list_objects.",
+    inputSchema: {
+      prefab: z.string().describe("Exact prefab name from cs2_find_prefabs"),
+      x: z.number().optional().describe("World X coordinate (meters); give x and z together"),
+      z: z.number().optional().describe("World Z coordinate (meters); give x and z together"),
+      y: z.number().optional().describe("World height (meters, default: terrain height)"),
+      rotation: z.number().optional().describe("Rotation around Y axis in degrees (default 0)"),
+    },
+  },
+  async ({ prefab, x, z: zCoord, y, rotation }) => {
+    if ((x === undefined) !== (zCoord === undefined)) {
+      return errorResult(new Error("Provide both x and z, or neither to use the camera's look-at point."));
+    }
+    const params = new URLSearchParams({ prefab });
+    if (x !== undefined) params.set("x", String(x));
+    if (zCoord !== undefined) params.set("z", String(zCoord));
+    if (y !== undefined) params.set("y", String(y));
+    if (rotation !== undefined) params.set("rotation", String(rotation));
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/place?${bridgeQueryString(params)}`, 15_000));
     } catch (err) {
       return errorResult(err);
     }
@@ -643,9 +677,10 @@ server.registerTool(
 server.registerTool(
   "cs2_demolish",
   {
-    title: "Demolish a building or road segment",
+    title: "Demolish a building, road segment, tree or prop",
     description:
-      "Demolish (bulldoze) one building (from cs2_list_buildings) or road segment (from cs2_list_roads) " +
+      "Demolish (bulldoze) one building (from cs2_list_buildings), road segment (from cs2_list_roads) or " +
+      "standalone tree or prop (from cs2_list_objects), in a city or in the editor, " +
       "identified by its entity index and version. Irreversible - double-check the target first.",
     inputSchema: {
       index: z.number().int().describe("Entity index from cs2_list_buildings"),
@@ -875,11 +910,12 @@ server.registerTool(
 server.registerTool(
   "cs2_list_objects",
   {
-    title: "List standalone trees/plants",
+    title: "List standalone trees, plants or props",
     description:
-      "List standalone trees and plants (not building sub-objects) with entity ids and positions. " +
+      "List standalone trees and plants, or props (not building sub-objects), with entity ids and positions. " +
       "Filter by name or spatially. Use the entity id with cs2_demolish to remove them.",
     inputSchema: {
+      category: z.enum(["tree", "prop"]).optional().describe("'tree' = trees and plants (default), 'prop' = other static objects"),
       query: z.string().optional().describe("Prefab-name substring filter"),
       x: z.number().optional().describe("Center X for spatial filter"),
       z: z.number().optional().describe("Center Z for spatial filter"),
@@ -887,8 +923,9 @@ server.registerTool(
       limit: z.number().int().min(1).max(500).optional().describe("Max results (default 100)"),
     },
   },
-  async ({ query, x, z: zCoord, radius, limit }) => {
+  async ({ category, query, x, z: zCoord, radius, limit }) => {
     const params = new URLSearchParams();
+    if (category) params.set("category", category);
     if (query) params.set("query", query);
     if (x !== undefined) params.set("x", String(x));
     if (zCoord !== undefined) params.set("z", String(zCoord));
