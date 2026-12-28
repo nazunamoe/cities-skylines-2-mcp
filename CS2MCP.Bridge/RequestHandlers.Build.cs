@@ -201,7 +201,7 @@ namespace CS2MCP
 
         private BridgeResponse GetPrefabs(BridgeRequest request)
         {
-            if (!TryGetCity(out _, out BridgeResponse error))
+            if (!TryGetCityOrEditor(out _, out BridgeResponse error))
             {
                 return error;
             }
@@ -224,8 +224,11 @@ namespace CS2MCP
                 case "tree":
                     query = TreePrefabQuery;
                     break;
+                case "prop":
+                    query = PropPrefabQuery;
+                    break;
                 default:
-                    return BridgeResponse.Error(400, "category must be 'building', 'road', 'net' (all networks incl. pipes/power/tracks/paths) or 'tree'");
+                    return BridgeResponse.Error(400, "category must be 'building', 'road', 'net' (all networks incl. pipes/power/tracks/paths), 'tree' or 'prop'");
             }
 
             request.Query.TryGetValue("query", out string search);
@@ -274,7 +277,7 @@ namespace CS2MCP
 
         private BridgeResponse PlaceBuilding(BridgeRequest request)
         {
-            if (!TryGetCity(out _, out BridgeResponse error))
+            if (!TryGetCityOrEditor(out bool inEditor, out BridgeResponse error))
             {
                 return error;
             }
@@ -290,11 +293,13 @@ namespace CS2MCP
             request.TryGetFloat("rotation", out float rotationDegrees);
 
             if (!TryFindPrefabByName(BuildingPrefabQuery, prefabName, out Entity prefabEntity, out PrefabBase prefab)
-                && !TryFindPrefabByName(TreePrefabQuery, prefabName, out prefabEntity, out prefab))
+                && !TryFindPrefabByName(TreePrefabQuery, prefabName, out prefabEntity, out prefab)
+                && !TryFindPrefabByName(PropPrefabQuery, prefabName, out prefabEntity, out prefab))
             {
-                return BridgeResponse.Error(404, $"unknown building/tree prefab '{prefabName}'; search via /prefabs?category=building|tree&query=...");
+                return BridgeResponse.Error(404, $"unknown building/tree/prop prefab '{prefabName}'; search via /prefabs?category=building|tree|prop&query=...");
             }
-            if (IsLocked(prefabEntity) && !IsForced(request))
+            // Milestones do not apply in the editor.
+            if (!inEditor && IsLocked(prefabEntity) && !IsForced(request))
             {
                 return BridgeResponse.Error(409, $"prefab '{prefab.name}' is locked (milestone not reached); pass force=true to place anyway");
             }
@@ -472,7 +477,7 @@ namespace CS2MCP
 
         private BridgeResponse ListBuildings(BridgeRequest request)
         {
-            if (!TryGetCity(out _, out BridgeResponse error))
+            if (!TryGetCityOrEditor(out _, out BridgeResponse error))
             {
                 return error;
             }
@@ -526,7 +531,7 @@ namespace CS2MCP
 
         private BridgeResponse Demolish(BridgeRequest request)
         {
-            if (!TryGetCity(out _, out BridgeResponse error))
+            if (!TryGetCityOrEditor(out _, out BridgeResponse error))
             {
                 return error;
             }
@@ -550,9 +555,9 @@ namespace CS2MCP
             {
                 return NodeDemolishHint(entity);
             }
-            if (!isBuilding && !isNetEdge && !isFlora && !isDistrict)
+            if (!isBuilding && !isNetEdge && !isFlora && !isDistrict && !IsStandaloneProp(entity))
             {
-                return BridgeResponse.Error(400, "entity is not a building, road segment, tree/plant or district; refusing to delete");
+                return BridgeResponse.Error(400, "entity is not a building, road segment, tree/plant, standalone prop or district; refusing to delete");
             }
             if (EntityManager.HasComponent<Game.Common.Deleted>(entity))
             {

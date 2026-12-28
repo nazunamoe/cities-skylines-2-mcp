@@ -89,16 +89,17 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (83 tools)
+## Tool Reference (87 tools)
 
 ### State & view
 
 | Tool | Description |
 |---|---|
 | `cs2_ping` | Bridge liveness, mod version, game mode (responds even while loading) |
+| `cs2_list_mods` | Loaded code mods (version, state, load errors) and the mods in the active Paradox Mods playset; cannot switch playsets |
 | `cs2_game_state` | Mode, city name, pause/speed, in-game date & time |
 | `cs2_city_overview` | Population, happiness, health, money, XP, date |
-| `cs2_screenshot` | Current view as PNG (end-of-frame capture, default 1280px wide) |
+| `cs2_screenshot` | Current view as PNG (end-of-frame capture, default 1280px wide); `clean=true` leaves out the game UI |
 | `cs2_get_camera` / `cs2_set_camera` | Camera read/write (pivot/angles/zoom); use with `cs2_screenshot` to frame a view |
 
 ### City data
@@ -125,8 +126,9 @@ With the game running and a save loaded, example requests include "How are my ci
 
 | Tool | Description |
 |---|---|
-| `cs2_find_prefabs` | Search building/road/network/tree prefabs by name |
-| `cs2_place_building` | Place buildings/trees (terrain-sampled height, rotation, native validation) |
+| `cs2_find_prefabs` | Search building/road/network/tree/prop prefabs by name (city or editor) |
+| `cs2_place_building` | Place buildings/trees/props (terrain-sampled height, rotation, native validation) |
+| `cs2_editor_place_asset` | Place a building/tree/prop in the open asset editor, at coordinates or at the camera's look-at point. Does not import, save or publish assets |
 | `cs2_build_road` | Any network segment: straight / curved via `cx,cz` / elevated via `e1,e2` (bridges, ramps) |
 | `cs2_upgrade_road` | Road upgrades: grass/trees/wide sidewalk/sound barrier/parking/lighting/median |
 | `cs2_set_junction_control` | Set a junction to traffic lights, no lights, an all-way stop or the game default (the intersection tools' node upgrades) |
@@ -141,7 +143,7 @@ With the game running and a save loaded, example requests include "How are my ci
 | `cs2_specialized_area` | List specialized-industry placeholders and existing extractor areas, or place an agriculture/forestry/ore/oil/fish placeholder building against a road (with the extractor building the game picks for it, plus its extractor area), and draw or redraw its extractor area as a polygon like the game's area tool (shape, overlap and distance from the building checked by the game) |
 | `cs2_buildings_near` | Buildings around a point with kind, footprint and facing, to find free spots or what to clear |
 | `cs2_zone_area` / `cs2_list_zones` | Paint rectangular zoning (`None` to clear) and list zone types |
-| `cs2_demolish` | Demolish buildings/segments/trees/districts (bulldozer pipeline) |
+| `cs2_demolish` | Demolish buildings/segments/trees/standalone props/districts (bulldozer pipeline) |
 | `cs2_list_buildings` / `cs2_list_roads` / `cs2_list_objects` | Entity listings (ids, coordinates) |
 
 `cs2_zone_area` accepts either all four rectangle coordinates (`x1`, `z1`, `x2`, `z2`),
@@ -199,6 +201,7 @@ Regression checks: `cd mcp-server && npm test`; from the repository root,
 | `cs2_dismiss_popups` | Close open milestone/signature popups (releases the forced pause) |
 | `cs2_set_popups` | Turn the game's blocking popups off, or let the mod auto-close them |
 | `cs2_save_game` | Trigger a save (recommended before large batches of changes) |
+| `cs2_list_saves` / `cs2_load_save` | List saves / load one by id (unsaved progress is lost; saves using cheat options are refused) |
 
 ## Troubleshooting
 
