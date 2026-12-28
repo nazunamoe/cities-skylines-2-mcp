@@ -193,12 +193,13 @@ server.registerTool(
         .max(3840)
         .optional()
         .describe("Downscale the image to this width in pixels (default 1280, keeps aspect ratio)"),
+      clean: z.boolean().optional().describe("Hide the game UI"),
     },
   },
-  async ({ width }) => {
+  async ({ width, clean }) => {
     const w = width ?? 1280;
     try {
-      const res = await bridgeFetch(`/screenshot?width=${w}`, 30_000);
+      const res = await bridgeFetch(`/screenshot?width=${w}${clean ? "&clean=true" : ""}`, 30_000);
       if (!res.ok) {
         const text = await res.text();
         let message = `bridge returned HTTP ${res.status}`;
@@ -952,6 +953,27 @@ server.registerTool(
     if (name) params.set("name", name);
     try {
       return jsonResult(await bridgeJson(`/game/save?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+registerJsonTool("cs2_list_saves", "List saves", "List saved games with their ids.", "/game/saves");
+
+server.registerTool(
+  "cs2_load_save",
+  {
+    title: "Load a save",
+    description:
+      "Load a save by id from cs2_list_saves. Unsaved progress is lost. " +
+      "Poll cs2_game_state until the city is loaded.",
+    inputSchema: { saveId: z.string() },
+  },
+  async ({ saveId }) => {
+    const params = new URLSearchParams({ saveId });
+    try {
+      return jsonResult(await bridgeJson(`/game/load?${bridgeQueryString(params)}`));
     } catch (err) {
       return errorResult(err);
     }
