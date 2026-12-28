@@ -97,7 +97,7 @@ namespace CS2MCP
         private float m_NotBefore;
         private float m_LastUpdate;
         private float m_ZoneAt;
-        private uint m_LastPieceFrame;
+        private int m_LastPieceFrame;
         private BridgeRequest m_ZoningRequest;
         private float m_ZoningSince;
 
@@ -344,8 +344,9 @@ namespace CS2MCP
                 active.State = "zoning";
                 m_ZoneAt = now + 1.5f;
             }
-            SimulationFrame(out uint frame);
-            if (now < m_ZoneAt || frame - m_LastPieceFrame < 8)
+            // Rendered frames, not simulation frames: the tools also work while the
+            // game is paused, when the simulation frame index does not advance.
+            if (now < m_ZoneAt || UnityEngine.Time.frameCount - m_LastPieceFrame < 8)
             {
                 return;
             }
@@ -380,11 +381,6 @@ namespace CS2MCP
             {
                 m_ZoneAt = now + 3f;
             }
-        }
-
-        private void SimulationFrame(out uint frame)
-        {
-            frame = World.GetOrCreateSystemManaged<Game.Simulation.SimulationSystem>().frameIndex;
         }
 
         private void SubmitNext(GridJob job, float now)
@@ -440,7 +436,7 @@ namespace CS2MCP
                 error = response.Status == 200 ? null : text;
             }
 
-            SimulationFrame(out m_LastPieceFrame);
+            m_LastPieceFrame = UnityEngine.Time.frameCount;
             if (response.Status == 200 && error == null)
             {
                 piece.Status = "ok";
