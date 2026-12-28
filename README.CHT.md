@@ -1,6 +1,6 @@
 # CS2MCP — Cities: Skylines II 的 MCP 伺服器
 
-[English](README.md) | [简体中文](README.CHS.md) | 正體中文 | [日本語](README.JPN.md)
+[English](README.md) | [简体中文](README.CHS.md) | 正體中文 | [日本語](README.JPN.md) | [한국어](README.KOR.md)
 
 CS2MCP 由一個 MCP 伺服器和一個遊戲內模組組成，供 MCP 用戶端與執行中的 Cities: Skylines II 互動。提供的工具包括讀取城市資料、控制相機、擷取畫面、建造道路與建築、劃設分區、管理財政與政策，以及控制模擬時間。
 

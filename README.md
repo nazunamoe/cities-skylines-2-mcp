@@ -1,6 +1,6 @@
 # CS2MCP — An MCP Server for Cities: Skylines II
 
-English | [简体中文](README.CHS.md) | [正體中文](README.CHT.md) | [日本語](README.JPN.md)
+English | [简体中文](README.CHS.md) | [正體中文](README.CHT.md) | [日本語](README.JPN.md) | [한국어](README.KOR.md)
 
 CS2MCP is an MCP server and in-game mod that let MCP clients interact with a running Cities: Skylines II game. It provides tools for reading city data, controlling the camera, taking screenshots, building roads and buildings, zoning, managing finances and policies, and controlling simulation time.
 
