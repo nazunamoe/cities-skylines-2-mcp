@@ -855,7 +855,7 @@ server.registerTool(
     title: "Set a service fee",
     description:
       "Set the fee/price for one service resource (name from cs2_get_fees). Higher fees raise income " +
-      "but reduce usage and citizen happiness.",
+      "but reduce usage and citizen happiness. The fee is clamped to the sliderRange in cs2_get_fees.",
     inputSchema: {
       resource: z.string().describe("Resource name from cs2_get_fees, e.g. 'Electricity'"),
       fee: z.number().describe("New fee value"),

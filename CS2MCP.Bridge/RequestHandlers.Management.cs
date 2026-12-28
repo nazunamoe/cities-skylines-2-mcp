@@ -98,6 +98,29 @@ namespace CS2MCP
             });
         }
 
+        private EntityQuery m_FeeParameterQuery;
+        private bool m_FeeParameterQueryCreated;
+
+        /// <summary>
+        /// The fee's slider settings, from the same singleton the game's budget
+        /// panel reads. The slider runs from 0 to m_Max.
+        /// </summary>
+        private bool TryGetFeeParameters(PlayerResource resource, out FeeParameters parameters)
+        {
+            if (!m_FeeParameterQueryCreated)
+            {
+                m_FeeParameterQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<ServiceFeeParameterData>());
+                m_FeeParameterQueryCreated = true;
+            }
+            if (m_FeeParameterQuery.IsEmptyIgnoreFilter)
+            {
+                parameters = default;
+                return false;
+            }
+            parameters = m_FeeParameterQuery.GetSingleton<ServiceFeeParameterData>().GetFeeParameters(resource);
+            return true;
+        }
+
         private BridgeResponse GetFees()
         {
             if (!TryGetCity(out Entity city, out BridgeResponse error))
@@ -115,18 +138,21 @@ namespace CS2MCP
                 }
                 if (ServiceFeeSystem.TryGetFee(resource, fees, out float fee))
                 {
-                    int3 limits = feeSystem.GetServiceFees(resource);
+                    bool hasParameters = TryGetFeeParameters(resource, out FeeParameters parameters);
                     result[resource.ToString()] = new
                     {
                         fee,
                         estimatedMonthlyIncome = feeSystem.GetServiceFeeIncomeEstimate(resource, fee),
-                        sliderRange = new { min = limits.x, max = limits.y, defaultValue = limits.z },
+                        adjustable = hasParameters && parameters.m_Adjustable,
+                        sliderRange = hasParameters
+                            ? new { min = 0f, max = parameters.m_Max, defaultValue = parameters.m_Default }
+                            : null,
                     };
                 }
             }
             return BridgeResponse.Json(new
             {
-                note = "set with /city/fees/set?resource=<name>&fee=<float>; fees affect service income and citizen happiness",
+                note = "set with /city/fees/set?resource=<name>&fee=<float> (clamped to sliderRange); fees affect service income and citizen happiness",
                 fees = result,
             });
         }
@@ -143,21 +169,32 @@ namespace CS2MCP
                 return BridgeResponse.Error(400,
                     $"provide ?resource=<{string.Join("|", Enum.GetNames(typeof(PlayerResource)))}>");
             }
-            if (!request.TryGetFloat("fee", out float fee))
+            if (!request.TryGetFloat("fee", out float fee) || !math.isfinite(fee))
             {
-                return BridgeResponse.Error(400, "provide ?fee=<float>");
+                return BridgeResponse.Error(400, "provide ?fee=<finite number>");
             }
             DynamicBuffer<ServiceFee> fees = EntityManager.GetBuffer<ServiceFee>(city);
             if (!ServiceFeeSystem.TryGetFee(resource, fees, out float previous))
             {
                 return BridgeResponse.Error(400, $"resource '{resource}' has no adjustable fee in this city");
             }
-            ServiceFeeSystem.SetFee(resource, fees, fee);
+            if (!TryGetFeeParameters(resource, out FeeParameters parameters))
+            {
+                return BridgeResponse.Error(503, "service fee parameters are not available yet");
+            }
+            if (!parameters.m_Adjustable)
+            {
+                return BridgeResponse.Error(400, $"the game does not let the player adjust the '{resource}' fee");
+            }
+            float applied = math.clamp(fee, 0f, parameters.m_Max);
+            ServiceFeeSystem.SetFee(resource, fees, applied);
             return BridgeResponse.Json(new
             {
                 resource = resource.ToString(),
                 previousFee = previous,
-                newFee = fee,
+                requestedFee = fee,
+                newFee = applied,
+                allowedRange = new { min = 0f, max = parameters.m_Max },
             });
         }
 
