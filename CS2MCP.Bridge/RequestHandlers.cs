@@ -95,6 +95,16 @@ namespace CS2MCP
                     return ZoneArea(request);
                 case "/build/editor/place":
                     return PlaceInEditor(request);
+                case "/build/editor/import":
+                    return StartAssetImport(request);
+                case "/editor/import/check":
+                    return CheckAssetImport(request);
+                case "/editor/import/status":
+                    return AssetImportStatus();
+                case "/editor/time":
+                    return GetEditorTime();
+                case "/editor/time/set":
+                    return SetEditorTime(request);
                 case "/build/demolish":
                     return Demolish(request);
                 case "/city/buildings":

@@ -501,6 +501,113 @@ server.registerTool(
   },
 );
 
+const importFolderSchema = {
+  folder: z.string().describe("Absolute path of the folder of one asset, e.g. D:/assets/MyBench. The folder name becomes the asset name"),
+  root: z
+    .string()
+    .optional()
+    .describe(
+      "Project root above the folder. Default: the editor's last project root if it contains the folder, otherwise the " +
+        "folder's parent. The game identifies assets by the path below the root, so use the same root when importing again",
+    ),
+};
+
+server.registerTool(
+  "cs2_check_import",
+  {
+    title: "Check an asset folder before importing",
+    description:
+      "Check a model folder against the naming and layout rules of the game's asset pipeline, without importing. " +
+      "Needs the editor open. Expected files: Name/Name.fbx with Name_BaseColor.png, Name_Normal.png, Name_MaskMap.png, " +
+      "optional Name_ControlMask.png, Name_Emissive.png, Name_LOD1.fbx, Name_LOD2.fbx, Name_Win.fbx (windows), Name_Gls.fbx (glass). " +
+      "Reports errors, warnings and whether the asset already exists. Does not check the model's scale or geometry.",
+    inputSchema: importFolderSchema,
+  },
+  async ({ folder, root }) => {
+    const params = new URLSearchParams({ folder });
+    if (root) params.set("root", root);
+    try {
+      return jsonResult(await bridgeJson(`/editor/import/check?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_import_asset",
+  {
+    title: "Import an asset from FBX and textures",
+    description:
+      "Import one asset folder through the game's own import pipeline, as the editor's import panel does. The editor must " +
+      "be open and must stay open. Run cs2_check_import first. Give either kind (a new plain prop or building) or template " +
+      "(copy the properties of an existing building or prop, e.g. its zone and level). Starts a background job and returns at once: " +
+      "poll cs2_import_status, then place the asset with cs2_editor_place_asset. Saves the asset to the player's local " +
+      "ImportedData folder; does not publish it. Trees, vehicles, characters and networks are not supported.",
+    inputSchema: {
+      ...importFolderSchema,
+      kind: z.enum(["prop", "building"]).optional().describe("Type of a new plain asset; leave out when using template"),
+      template: z.string().optional().describe("Exact name of an existing building or prop to copy the properties from"),
+      overwrite: z
+        .boolean()
+        .optional()
+        .describe("Replace the meshes and textures of the asset imported from this folder before; its other properties are kept and kind/template are ignored"),
+    },
+  },
+  async ({ folder, root, kind, template, overwrite }) => {
+    if ((kind === undefined) === (template === undefined)) {
+      return errorResult(new Error("Provide either kind or template."));
+    }
+    const params = new URLSearchParams({ folder });
+    if (root) params.set("root", root);
+    if (kind) params.set("kind", kind);
+    if (template) params.set("template", template);
+    if (overwrite) params.set("overwrite", "true");
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/import?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+registerJsonTool(
+  "cs2_import_status",
+  "Asset import status",
+  "State of the latest cs2_import_asset job: running (with progress), completed (with the prefab name to place) or failed, " +
+    "plus errors and warnings from the game's import log. An import usually takes 10 to 60 seconds.",
+  "/editor/import/status",
+);
+
+server.registerTool(
+  "cs2_editor_time",
+  {
+    title: "Read or set the editor's time of day",
+    description:
+      "Time of day in the open editor, like the time slider in its bottom bar: use it to view an asset in daylight, at dusk " +
+      "or at night (lit windows). Without arguments it reads the time. It only changes the lighting preview and is not saved " +
+      "with the map. Take the screenshot in a separate call afterwards. Does not work in a city.",
+    inputSchema: {
+      hour: z.number().min(0).lt(24).optional().describe("Hour of the day, 0 to below 24; decimals for minutes, e.g. 18.5 = 18:30"),
+      reset: z.boolean().optional().describe("true to return to the editor's own clock"),
+    },
+  },
+  async ({ hour, reset }) => {
+    if (hour !== undefined && reset) {
+      return errorResult(new Error("Provide hour or reset, not both."));
+    }
+    const params = new URLSearchParams();
+    if (hour !== undefined) params.set("hour", String(hour));
+    if (reset) params.set("reset", "true");
+    const query = bridgeQueryString(params);
+    try {
+      return jsonResult(await bridgeJson(query ? `/editor/time/set?${query}` : "/editor/time"));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
 server.registerTool(
   "cs2_build_road",
   {

@@ -102,6 +102,61 @@ test("PR 4 tools preserve POST mutations, GET diagnostics, encoding and dry runs
   }
 });
 
+test("asset import tools validate their options and reach the right routes", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const call = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.ok(!result.isError, JSON.stringify(result));
+    return requests.at(-1);
+  };
+  const folder = "D:/my assets/벤치 + A";
+  let request = await call("cs2_check_import", { folder });
+  assert.equal(request.method, "GET");
+  assert.equal(request.url.pathname, "/editor/import/check");
+  assert.equal(request.url.searchParams.get("folder"), folder);
+  assert.ok(!request.url.searchParams.has("root"));
+
+  request = await call("cs2_import_asset", { folder, root: "D:/my assets", kind: "prop" });
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/build/editor/import");
+  assert.equal(request.url.searchParams.get("root"), "D:/my assets");
+  assert.equal(request.url.searchParams.get("kind"), "prop");
+  assert.ok(!request.url.searchParams.has("overwrite"));
+
+  request = await call("cs2_import_asset", { folder, template: "Bench 01", overwrite: true });
+  assert.equal(request.url.searchParams.get("template"), "Bench 01");
+  assert.equal(request.url.searchParams.get("overwrite"), "true");
+
+  const count = requests.length;
+  for (const args of [{ folder }, { folder, kind: "prop", template: "Bench 01" }, { folder, kind: "vehicle" }]) {
+    assert.equal((await client.callTool({ name: "cs2_import_asset", arguments: args })).isError, true);
+  }
+  assert.equal(requests.length, count);
+
+  request = await call("cs2_import_status", {});
+  assert.equal(request.method, "GET");
+  assert.equal(request.url.pathname, "/editor/import/status");
+});
+
+test("editor time reads with GET and sets with POST", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const call = (args) => client.callTool({ name: "cs2_editor_time", arguments: args });
+  assert.ok(!(await call({})).isError);
+  assert.equal(requests.at(-1).method, "GET");
+  assert.equal(requests.at(-1).url.pathname, "/editor/time");
+  for (const [args, key, value] of [[{ hour: 0 }, "hour", "0"], [{ hour: 18.5 }, "hour", "18.5"], [{ reset: true }, "reset", "true"]]) {
+    assert.ok(!(await call(args)).isError);
+    assert.equal(requests.at(-1).method, "POST");
+    assert.equal(requests.at(-1).url.pathname, "/editor/time/set");
+    assert.equal(requests.at(-1).url.searchParams.get(key), value);
+  }
+  const count = requests.length;
+  for (const args of [{ hour: 24 }, { hour: -1 }, { hour: 8, reset: true }]) {
+    assert.equal((await call(args)).isError, true);
+  }
+  assert.equal(requests.length, count);
+});
+
 test("editor placement, props, saves and clean screenshots reach the right routes", async (t) => {
   const { client, requests } = await openBridge(t);
   const call = async (name, args) => {
