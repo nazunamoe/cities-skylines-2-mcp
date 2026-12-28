@@ -31,14 +31,15 @@ namespace CS2MCP
             var loaded = new List<object>();
             foreach (ModManager.ModInfo info in manager)
             {
+                var meta = info.asset.GetMeta();
                 loaded.Add(new
                 {
-                    name = info.asset.mod.displayName ?? info.name,
+                    name = string.IsNullOrEmpty(meta.displayName) ? info.name : meta.displayName,
                     assembly = info.name,
                     version = info.asset.version?.ToString(),
                     loaded = info.isLoaded,
                     local = info.asset.isLocal,
-                    inActivePlayset = info.asset.isInActivePlayset,
+                    platformId = meta.platformID,
                     state = info.state.ToString(),
                     error = info.loadError,
                 });
@@ -93,6 +94,7 @@ namespace CS2MCP
                     activePlayset = playset == null ? null : new { count = playset.Count, mods = playset },
                     playsetError,
                     note = "codeMods = code mods the game knows about in this session (loaded=false: not running, see state/error); " +
+                           "a platformId matches the id of the same mod in activePlayset; " +
                            "activePlayset = everything in the Paradox Mods playset, including assets and maps. " +
                            "restartRequired=true: the mod setup changed and only takes full effect after restarting the game. " +
                            "The playset's name is not available.",
