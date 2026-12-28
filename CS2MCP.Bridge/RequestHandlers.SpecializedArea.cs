@@ -599,6 +599,10 @@ namespace CS2MCP
             }
 
             PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(areaPrefab);
+            if (TransitToolsBusy(out BridgeResponse busy))
+            {
+                return busy;
+            }
             BridgeAreaToolSystem tool = World.GetOrCreateSystemManaged<BridgeAreaToolSystem>();
             if (!tool.TryQueueReshape(area, owner, areaPrefab, prefab, nodes, request))
             {

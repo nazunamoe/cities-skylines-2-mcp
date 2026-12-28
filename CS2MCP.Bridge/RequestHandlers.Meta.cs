@@ -313,6 +313,10 @@ namespace CS2MCP
                 prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(prefabEntity);
             }
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueueArea(prefabEntity, prefab, nodes, request))
             {

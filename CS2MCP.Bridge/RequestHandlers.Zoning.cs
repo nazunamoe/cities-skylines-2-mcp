@@ -210,6 +210,10 @@ namespace CS2MCP
             float3 P(float px, float pz) => new float3(px, TerrainUtils.SampleHeight(ref heights, new float3(px, 0f, pz)), pz);
             var quad = new Colossal.Mathematics.Quad3(P(x1, z1), P(x2, z1), P(x2, z2), P(x1, z2));
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             var tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueueZone(prefabEntity, prefab, quad, flags, request))
             {

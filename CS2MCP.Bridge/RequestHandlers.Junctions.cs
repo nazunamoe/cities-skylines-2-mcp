@@ -76,6 +76,10 @@ namespace CS2MCP
                 : default;
             flags.m_General = (flags.m_General & ~kJunctionControlFlags) | add;
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueueNodeUpgrade(node, mode.Trim().ToLowerInvariant(), flags, request))
             {

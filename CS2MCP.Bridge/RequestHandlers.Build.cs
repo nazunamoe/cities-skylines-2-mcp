@@ -312,6 +312,10 @@ namespace CS2MCP
             }
             quaternion rotation = quaternion.RotateY(math.radians(rotationDegrees));
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueuePlacement(prefabEntity, prefab, position, rotation, request))
             {
@@ -376,6 +380,10 @@ namespace CS2MCP
             request.TryGetFloat("e2", out float e2);
             var elevations = new float2(math.clamp(e1, -30f, 60f), math.clamp(e2, -30f, 60f));
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueueRoad(prefabEntity, prefab, start, end, mid, hasMid, elevations, request))
             {
@@ -450,6 +458,10 @@ namespace CS2MCP
                 prefabName = prefab != null ? prefab.name : null;
             }
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
             if (!tool.TryQueueUpgrade(entity, prefabName, flags, request))
             {
@@ -555,6 +567,10 @@ namespace CS2MCP
                 prefabName = prefab != null ? prefab.name : null;
             }
 
+            if (TransitToolsBusy(out error))
+            {
+                return error;
+            }
             // Deletion MUST go through the game's bulldoze pipeline. Adding a raw
             // Deleted component skips node/block/lane cleanup and corrupts state.
             BridgeToolSystem tool = World.GetOrCreateSystemManaged<BridgeToolSystem>();
