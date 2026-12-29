@@ -501,6 +501,179 @@ server.registerTool(
   },
 );
 
+const importFolderSchema = {
+  folder: z.string().describe("Absolute path of the folder of one asset, e.g. D:/assets/MyBench. The folder name becomes the asset name"),
+  root: z
+    .string()
+    .optional()
+    .describe(
+      "Project root above the folder. Default: the editor's last project root if it contains the folder, otherwise the " +
+        "folder's parent. The game identifies assets by the path below the root, so use the same root when importing again",
+    ),
+};
+
+server.registerTool(
+  "cs2_check_import",
+  {
+    title: "Check an asset folder before importing",
+    description:
+      "Check a model folder against the naming and layout rules of the game's asset pipeline, without importing. " +
+      "Needs the editor open. Expected files: Name/Name.fbx with Name_BaseColor.png, Name_Normal.png, Name_MaskMap.png, " +
+      "optional Name_ControlMask.png, Name_Emissive.png, Name_LOD1.fbx, Name_LOD2.fbx, Name_Win.fbx (windows), Name_Gls.fbx (glass). " +
+      "Reports errors, warnings and whether the asset already exists. Does not check the model's scale or geometry.",
+    inputSchema: importFolderSchema,
+  },
+  async ({ folder, root }) => {
+    const params = new URLSearchParams({ folder });
+    if (root) params.set("root", root);
+    try {
+      return jsonResult(await bridgeJson(`/editor/import/check?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_import_asset",
+  {
+    title: "Import an asset from FBX and textures",
+    description:
+      "Import one asset folder through the game's own import pipeline, as the editor's import panel does. The editor must " +
+      "be open and must stay open. Run cs2_check_import first. Give either kind (a new plain prop or building) or template " +
+      "(copy the properties of an existing building or prop, e.g. its zone and level). Starts a background job and returns at once: " +
+      "poll cs2_import_status, then place the asset with cs2_editor_place_asset. Saves the asset to the player's local " +
+      "ImportedData folder; does not publish it. Trees, vehicles, characters and networks are not supported.",
+    inputSchema: {
+      ...importFolderSchema,
+      kind: z.enum(["prop", "building"]).optional().describe("Type of a new plain asset; leave out when using template"),
+      template: z.string().optional().describe("Exact name of an existing building or prop to copy the properties from"),
+      overwrite: z
+        .boolean()
+        .optional()
+        .describe("Replace the meshes and textures of the asset imported from this folder before; its other properties are kept and kind/template are ignored"),
+    },
+  },
+  async ({ folder, root, kind, template, overwrite }) => {
+    if ((kind === undefined) === (template === undefined)) {
+      return errorResult(new Error("Provide either kind or template."));
+    }
+    const params = new URLSearchParams({ folder });
+    if (root) params.set("root", root);
+    if (kind) params.set("kind", kind);
+    if (template) params.set("template", template);
+    if (overwrite) params.set("overwrite", "true");
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/import?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+registerJsonTool(
+  "cs2_import_status",
+  "Asset import status",
+  "State of the latest cs2_import_asset job: running (with progress), completed (with the prefab name to place) or failed, " +
+    "plus errors and warnings from the game's import log. An import usually takes 10 to 60 seconds.",
+  "/editor/import/status",
+);
+
+const assetSchema = {
+  prefab: z.string().min(1).describe("Exact name of the building or prop"),
+  assetId: z.string().optional().describe("Needed only when several assets have this name; the error message lists the ids"),
+};
+
+server.registerTool(
+  "cs2_get_asset_properties",
+  {
+    title: "Read an asset's properties",
+    description:
+      "Read the properties of a building or prop in the open editor: households, XP reward, zone, resources, costs, lot size " +
+      "and every other component field, plus the values the game currently uses (effective) and warnings about combinations " +
+      "that do not fit, e.g. an apartment block left in an office zone. Also works for built-in assets, to compare with.",
+    inputSchema: assetSchema,
+  },
+  async ({ prefab, assetId }) => {
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_set_asset_properties",
+  {
+    title: "Change an asset's properties",
+    description:
+      "Change properties of one of the player's own assets in the open editor and save its file; all changes are applied or none. " +
+      "Read cs2_get_asset_properties first and use dryRun to preview. Built-in, subscribed and packaged assets are refused. " +
+      "Short names: households, spaceMultiplier (apartment/floor space), sells, uses, makes, stores (lists of resource names, [] = none; " +
+      "for uses [] = all), xp, constructionCost, zone, level, upkeep, electricity, water, garbage, uiGroup (build menu group); " +
+      "any other simple field as Component.field. The import panel's signature preset makes an office (zone Office High, makes Software): " +
+      "for housing set households, zone, makes and uiGroup together. makeSignature turns a zoned or plain building into a signature " +
+      "building, keeping its current households and resources. There is no undo; the result lists the old values.",
+    inputSchema: {
+      ...assetSchema,
+      changes: z
+        .record(z.string(), z.union([z.number(), z.string(), z.boolean(), z.array(z.string()), z.null()]))
+        .optional()
+        .describe('Property to new value, e.g. {"households": 120, "xp": 500, "makes": []}'),
+      makeSignature: z.boolean().optional().describe("Turn the building into a signature building; changes are applied afterwards"),
+      dryRun: z.boolean().optional().describe("Validate and show the changes without applying them"),
+    },
+  },
+  async ({ prefab, assetId, changes, makeSignature, dryRun }) => {
+    const hasChanges = changes !== undefined && Object.keys(changes).length > 0;
+    if (!hasChanges && !makeSignature) {
+      return errorResult(new Error("Provide changes and/or makeSignature."));
+    }
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (hasChanges) params.set("changes", JSON.stringify(changes));
+    if (makeSignature) params.set("makeSignature", "true");
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_editor_time",
+  {
+    title: "Read or set the editor's time of day",
+    description:
+      "Time of day in the open editor, like the time slider in its bottom bar: use it to view an asset in daylight, at dusk " +
+      "or at night (lit windows). Without arguments it reads the time. It only changes the lighting preview and is not saved " +
+      "with the map. Take the screenshot in a separate call afterwards. Does not work in a city.",
+    inputSchema: {
+      hour: z.number().min(0).lt(24).optional().describe("Hour of the day, 0 to below 24; decimals for minutes, e.g. 18.5 = 18:30"),
+      reset: z.boolean().optional().describe("true to return to the editor's own clock"),
+    },
+  },
+  async ({ hour, reset }) => {
+    if (hour !== undefined && reset) {
+      return errorResult(new Error("Provide hour or reset, not both."));
+    }
+    const params = new URLSearchParams();
+    if (hour !== undefined) params.set("hour", String(hour));
+    if (reset) params.set("reset", "true");
+    const query = bridgeQueryString(params);
+    try {
+      return jsonResult(await bridgeJson(query ? `/editor/time/set?${query}` : "/editor/time"));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
 server.registerTool(
   "cs2_build_road",
   {

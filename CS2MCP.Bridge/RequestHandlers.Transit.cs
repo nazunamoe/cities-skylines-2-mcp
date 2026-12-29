@@ -1204,6 +1204,11 @@ namespace CS2MCP
         private bool TransitToolsBusy(out BridgeResponse error)
         {
             error = null;
+            if (IsImporting)
+            {
+                error = BridgeResponse.Error(409, "an asset import is running; poll /editor/import/status until it finishes");
+                return true;
+            }
             if (World.GetOrCreateSystemManaged<BridgeToolSystem>().IsBusy
                 || World.GetOrCreateSystemManaged<BridgeTransitToolSystem>().IsBusy
                 || World.GetOrCreateSystemManaged<BridgeRoadToolSystem>().IsBusy

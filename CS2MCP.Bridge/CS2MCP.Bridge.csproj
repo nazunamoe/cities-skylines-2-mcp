@@ -51,6 +51,10 @@
       <HintPath>$(ManagedDLLPath)\Colossal.IO.AssetDatabase.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Colossal.AssetPipeline">
+      <HintPath>$(ManagedDLLPath)\Colossal.AssetPipeline.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Colossal.PSI.Common">
       <HintPath>$(ManagedDLLPath)\Colossal.PSI.Common.dll</HintPath>
       <Private>false</Private>
