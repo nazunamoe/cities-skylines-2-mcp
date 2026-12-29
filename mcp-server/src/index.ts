@@ -1211,10 +1211,10 @@ server.registerTool(
   {
     title: "Start the game",
     description:
-      "Start Cities: Skylines II on this computer through Steam, directly into the editor, the last save or the main menu. " +
+      "Start Cities: Skylines II on this computer directly into the editor, the last save or the main menu, without the " +
+      "Paradox launcher. Steam must be running and signed in, and the launcher closed; launch options set in Steam are not used. " +
       "Does nothing when it is running already. Returns at once: poll cs2_ping every 10 to 20 seconds until isLoading is false " +
-      "and the game mode is right; that can take several minutes. If it does not start, Steam or the Paradox launcher may be " +
-      "waiting for the player to confirm something. Windows only.",
+      "and the game mode is right; that can take several minutes. Windows only.",
     inputSchema: {
       target: z.enum(["editor", "lastSave", "mainMenu"]).describe("What to open"),
     },

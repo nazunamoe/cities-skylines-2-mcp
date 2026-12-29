@@ -2,33 +2,38 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isLocalBridge, launchGame } from "../dist/game-process.js";
 
-function fakeHost({ platform = "win32", tasks = "INFO: No tasks are running", registry = "\r\n    SteamExe    REG_SZ    c:/program files (x86)/steam/steam.exe\r\n" } = {}) {
+const FOLDER = "C:\\Steam Library\\steamapps\\common\\Cities Skylines II";
+
+function fakeHost({ platform = "win32", tasks = "INFO: No tasks are running", launcher = "", user = "0xf316e55", folder = FOLDER } = {}) {
   const started = [];
   return {
     started,
     platform,
-    exec: async (file) => {
-      const output = file === "tasklist.exe" ? tasks : registry;
-      if (output === null) throw new Error("exit code 1");
-      return output;
+    exec: async (file, args) => {
+      if (file === "tasklist.exe") return args[1].includes("Launcher") ? launcher : tasks;
+      const value = args.at(-1) === "ActiveUser" ? user : folder;
+      if (value === null) throw new Error("exit code 1");
+      return `\r\n${args[1]}\r\n    ${args.at(-1)}    REG_SZ    ${value}\r\n\r\n`;
     },
-    start: async (file, args) => void started.push([file, ...args]),
+    start: async (...call) => void started.push(call),
   };
 }
 
-test("the game starts through Steam with the option for each target", async () => {
+test("the game's exe starts without the launcher, with the option for each target", async () => {
   for (const [target, options] of [["editor", ["-startEditor"]], ["lastSave", ["-continuelastsave"]], ["mainMenu", []]]) {
     const host = fakeHost();
     assert.equal(await launchGame(target, host), true);
-    assert.deepEqual(host.started, [["c:/program files (x86)/steam/steam.exe", "-applaunch", "949230", ...options]]);
+    assert.deepEqual(host.started, [
+      [`${FOLDER}\\Cities2.exe`, options, FOLDER, { SteamAppId: "949230", SteamGameId: "949230" }],
+    ]);
   }
 });
 
-test("nothing starts when the game runs, Steam is missing or the system is not Windows", async () => {
+test("nothing starts when the game runs, the launcher is open, Steam is not signed in, the game is missing or the system is not Windows", async () => {
   let host = fakeHost({ tasks: '"Cities2.exe","1234","Console","1","9,000,000 K"' });
   assert.equal(await launchGame("editor", host), false);
   assert.equal(host.started.length, 0);
-  for (const options of [{ registry: null }, { registry: "" }, { platform: "linux" }]) {
+  for (const options of [{ launcher: '"Paradox Launcher.exe","2636"' }, { user: null }, { user: "0x0" }, { folder: null }, { platform: "linux" }]) {
     host = fakeHost(options);
     await assert.rejects(launchGame("editor", host));
     assert.equal(host.started.length, 0);
