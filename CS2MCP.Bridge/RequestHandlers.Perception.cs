@@ -488,7 +488,109 @@ namespace CS2MCP
                 result["employees"] = EntityManager.GetBuffer<Game.Companies.Employee>(entity, isReadOnly: true).Length;
             }
 
+            AddWalkways(entity, result);
             return BridgeResponse.Json(result);
+        }
+
+        /// <summary>
+        /// How a building is joined to the street for pedestrians: its spawn
+        /// locations with the network they use, and its own networks with the
+        /// outside networks their ends are attached to.
+        /// </summary>
+        private void AddWalkways(Entity building, Dictionary<string, object> result)
+        {
+            PrefabSystem prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            string Name(Entity e) => e != Entity.Null && EntityManager.HasComponent<PrefabRef>(e)
+                && prefabSystem.TryGetPrefab(EntityManager.GetComponentData<PrefabRef>(e).m_Prefab, out PrefabBase prefab) ? prefab.name : null;
+            object Reference(Entity e) => new { index = e.Index, version = e.Version };
+
+            if (EntityManager.HasBuffer<Game.Buildings.SpawnLocationElement>(building))
+            {
+                DynamicBuffer<Game.Buildings.SpawnLocationElement> elements =
+                    EntityManager.GetBuffer<Game.Buildings.SpawnLocationElement>(building, isReadOnly: true);
+                var spawns = new List<object>();
+                for (int i = 0; i < elements.Length && i < 20; i++)
+                {
+                    Entity spawn = elements[i].m_SpawnLocation;
+                    if (!EntityManager.HasComponent<Game.Objects.SpawnLocation>(spawn))
+                    {
+                        continue;
+                    }
+                    Entity lane = EntityManager.GetComponentData<Game.Objects.SpawnLocation>(spawn).m_ConnectedLane1;
+                    Entity net = lane != Entity.Null && EntityManager.HasComponent<Game.Common.Owner>(lane)
+                        ? EntityManager.GetComponentData<Game.Common.Owner>(lane).m_Owner : Entity.Null;
+                    spawns.Add(new
+                    {
+                        prefab = Name(spawn),
+                        connectedTo = Name(net),
+                        network = net == Entity.Null ? null : Reference(net),
+                        ownNetwork = net != Entity.Null && EntityManager.HasComponent<Game.Common.Owner>(net)
+                            && EntityManager.GetComponentData<Game.Common.Owner>(net).m_Owner == building,
+                    });
+                }
+                result["spawnLocations"] = spawns;
+            }
+
+            if (EntityManager.HasBuffer<Game.Net.SubNet>(building))
+            {
+                DynamicBuffer<Game.Net.SubNet> nets = EntityManager.GetBuffer<Game.Net.SubNet>(building, isReadOnly: true);
+                var segments = new List<object>();
+                for (int i = 0; i < nets.Length && i < 100; i++)
+                {
+                    Entity net = nets[i].m_SubNet;
+                    if (!EntityManager.HasComponent<Game.Net.Edge>(net))
+                    {
+                        continue;
+                    }
+                    Game.Net.Edge edge = EntityManager.GetComponentData<Game.Net.Edge>(net);
+                    var outside = new List<object>();
+                    foreach (Entity node in new[] { edge.m_Start, edge.m_End })
+                    {
+                        if (!EntityManager.HasBuffer<Game.Net.ConnectedEdge>(node))
+                        {
+                            continue;
+                        }
+                        DynamicBuffer<Game.Net.ConnectedEdge> joined = EntityManager.GetBuffer<Game.Net.ConnectedEdge>(node, isReadOnly: true);
+                        for (int j = 0; j < joined.Length; j++)
+                        {
+                            Entity other = joined[j].m_Edge;
+                            bool own = EntityManager.HasComponent<Game.Common.Owner>(other)
+                                && EntityManager.GetComponentData<Game.Common.Owner>(other).m_Owner == building;
+                            if (!own)
+                            {
+                                outside.Add(new { prefab = Name(other), entity = Reference(other) });
+                            }
+                        }
+                    }
+                    var walkers = new List<object>();
+                    if (EntityManager.HasBuffer<Game.Net.SubLane>(net))
+                    {
+                        DynamicBuffer<Game.Net.SubLane> lanes = EntityManager.GetBuffer<Game.Net.SubLane>(net, isReadOnly: true);
+                        for (int j = 0; j < lanes.Length; j++)
+                        {
+                            if (!EntityManager.HasBuffer<Game.Net.LaneObject>(lanes[j].m_SubLane))
+                            {
+                                continue;
+                            }
+                            DynamicBuffer<Game.Net.LaneObject> objects =
+                                EntityManager.GetBuffer<Game.Net.LaneObject>(lanes[j].m_SubLane, isReadOnly: true);
+                            for (int k = 0; k < objects.Length && walkers.Count < 20; k++)
+                            {
+                                Entity walker = objects[k].m_LaneObject;
+                                if (!EntityManager.HasComponent<Game.Creatures.Creature>(walker)
+                                    || !EntityManager.HasComponent<Game.Objects.Transform>(walker))
+                                {
+                                    continue;
+                                }
+                                float3 at = EntityManager.GetComponentData<Game.Objects.Transform>(walker).m_Position;
+                                walkers.Add(new { prefab = Name(walker), entity = Reference(walker), x = at.x, z = at.z });
+                            }
+                        }
+                    }
+                    segments.Add(new { prefab = Name(net), entity = Reference(net), joinedOutside = outside, walkers });
+                }
+                result["ownNetworks"] = segments;
+            }
         }
     }
 }

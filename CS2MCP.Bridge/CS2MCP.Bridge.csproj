@@ -59,6 +59,14 @@
       <HintPath>$(ManagedDLLPath)\Colossal.PSI.Common.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="PDX.SDK">
+      <HintPath>$(ManagedDLLPath)\PDX.SDK.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Colossal.UI">
+      <HintPath>$(ManagedDLLPath)\Colossal.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Colossal.PSI.PdxSdk">
       <HintPath>$(ManagedDLLPath)\Colossal.PSI.PdxSdk.dll</HintPath>
       <Private>false</Private>

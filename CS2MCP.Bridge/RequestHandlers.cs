@@ -103,6 +103,22 @@ namespace CS2MCP
                     return AssetImportStatus();
                 case "/editor/asset":
                     return GetAssetProperties(request);
+                case "/editor/asset/subnets":
+                    return GetSubNets(request);
+                case "/editor/asset/subnets/set":
+                    return SetSubNets(request);
+                case "/editor/asset/icon/set":
+                    return SetAssetIcon(request);
+                case "/build/editor/package":
+                    return BuildPackage(request);
+                case "/build/editor/upload":
+                    return StartUpload(request);
+                case "/build/editor/upload/visibility":
+                    return StartVisibilityChange(request);
+                case "/build/editor/upload/info":
+                    return StartUploadInfo(request);
+                case "/editor/publish/status":
+                    return PublishStatus();
                 case "/editor/asset/subobjects":
                     return GetSubObjects(request);
                 case "/editor/asset/subobjects/set":

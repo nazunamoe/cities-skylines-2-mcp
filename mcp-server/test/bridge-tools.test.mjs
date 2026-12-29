@@ -254,3 +254,42 @@ test("asset sub-objects read with GET and change with POST", async (t) => {
   }
   assert.equal(requests.length, 2);
 });
+
+test("asset paths, icons, packages and uploads", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const call = (name, args) => client.callTool({ name, arguments: args });
+  const points = [{ x: 4, z: 4 }, { x: 5, z: 20 }];
+  await call("cs2_get_asset_paths", { prefab: "Tower" });
+  await call("cs2_set_asset_path", { prefab: "Tower", net: "Invisible Pedestrian Path", points, dryRun: true });
+  await call("cs2_set_asset_icon", { prefab: "Tower", file: "D:/a.png" });
+  await call("cs2_build_asset_package", { prefabs: ["Tower"] });
+  const upload = { prefabs: ["Tower"], title: "T", shortDescription: "S", longDescription: "단지", preview: "D:/a.png" };
+  await call("cs2_upload_assets", upload);
+  await call("cs2_publish_status", {});
+  await call("cs2_set_mod_visibility", { modId: "1", visibility: "private" });
+  await call("cs2_upload_assets", { ...upload, modId: "1", version: "2", changelog: "c" });
+  assert.equal("visibility" in JSON.parse(requests[7].url.searchParams.get("options")), false);
+  assert.deepEqual(requests.map((r) => `${r.method} ${r.url.pathname}`), [
+    "GET /editor/asset/subnets",
+    "POST /editor/asset/subnets/set",
+    "POST /editor/asset/icon/set",
+    "POST /build/editor/package",
+    "POST /build/editor/upload",
+    "GET /editor/publish/status",
+    "POST /build/editor/upload/visibility",
+    "POST /build/editor/upload",
+  ]);
+  assert.deepEqual(JSON.parse(requests[1].url.searchParams.get("points")), points);
+  const options = JSON.parse(requests[4].url.searchParams.get("options"));
+  assert.equal(options.visibility, "private");
+  assert.equal(options.longDescription, "단지");
+
+  for (const [name, args] of [
+    ["cs2_set_asset_path", { prefab: "Tower", points }],
+    ["cs2_upload_assets", { ...upload, modId: "1" }],
+    ["cs2_upload_assets", { ...upload, visibility: "everyone" }],
+  ]) {
+    assert.equal((await call(name, args)).isError, true);
+  }
+  assert.equal(requests.length, 8);
+});

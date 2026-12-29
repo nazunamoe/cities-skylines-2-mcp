@@ -678,6 +678,219 @@ server.registerTool(
 );
 
 server.registerTool(
+  "cs2_get_asset_paths",
+  {
+    title: "List an asset's own networks",
+    description:
+      "List the network segments that belong to a building or prop in the open editor, such as the invisible path between " +
+      "its entrance and the road, with positions relative to the asset. Also works for built-in assets, to see how they are set up.",
+    inputSchema: {
+      ...assetSchema,
+      query: z.string().optional().describe("Case-insensitive filter on the network's name"),
+    },
+  },
+  async ({ prefab, assetId, query }) => {
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (query) params.set("query", query);
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/subnets?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_set_asset_path",
+  {
+    title: "Add or remove an asset's own path",
+    description:
+      "Add one path through the given points to one of the player's own assets in the open editor and/or remove all its networks " +
+      "with one name, then save its file. For a walkway use net 'Invisible Pedestrian Path' from the Pedestrian Spawn Location at " +
+      "the entrance to the front edge of the lot (z = lot depth / 2): only that side is sure to have a road. If the entrance is at " +
+      "the back, lead the path around the building, as it is not checked against the model. Use dryRun first. There is no undo.",
+    inputSchema: {
+      ...assetSchema,
+      net: z.string().min(1).optional().describe("Exact network prefab name, e.g. 'Invisible Pedestrian Path'"),
+      points: z
+        .array(z.object({ x: z.number(), z: z.number(), y: z.number().optional() }))
+        .min(2)
+        .max(50)
+        .optional()
+        .describe("Meters from the asset's origin, +z = front"),
+      smooth: z.boolean().optional().describe("Curve through the points instead of straight segments"),
+      remove: z.string().min(1).optional().describe("Remove all segments of exactly this network first"),
+      dryRun: z.boolean().optional().describe("Validate and show the result without applying it"),
+    },
+  },
+  async ({ prefab, assetId, net, points, smooth, remove, dryRun }) => {
+    if ((net === undefined) !== (points === undefined) || (!points && !remove)) {
+      return errorResult(new Error("Provide net together with points, and/or remove."));
+    }
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (net) params.set("net", net);
+    if (points) params.set("points", JSON.stringify(points));
+    if (smooth) params.set("smooth", "true");
+    if (remove) params.set("remove", remove);
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/subnets/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_set_asset_icon",
+  {
+    title: "Set an asset's icon",
+    description:
+      "Store an image in the player's local assets and use it as the menu icon of one of their own assets and, for a signature " +
+      "building, as the picture of its unlock message. Saves the asset file.",
+    inputSchema: {
+      ...assetSchema,
+      file: z.string().min(1).describe("Absolute path of a .png or .jpg file, best 256x256 with transparent background"),
+      dryRun: z.boolean().optional().describe("Validate without applying it"),
+    },
+  },
+  async ({ prefab, assetId, file, dryRun }) => {
+    const params = new URLSearchParams({ prefab, file });
+    if (assetId) params.set("assetId", assetId);
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/icon/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+const ownAssets = z.array(z.string().min(1)).min(1).max(100).describe("Exact names of the player's own assets; the first is the main one");
+
+server.registerTool(
+  "cs2_build_asset_package",
+  {
+    title: "Build an asset package",
+    description:
+      "Build the package file (.cok) of one or more of the player's own assets with everything they need, without uploading it. " +
+      "Starts a background job; poll cs2_publish_status. dryRun only lists the files and dependencies.",
+    inputSchema: {
+      prefabs: ownAssets,
+      copyTo: z.string().optional().describe("Absolute path of an existing folder that gets a copy of the package"),
+      dryRun: z.boolean().optional(),
+    },
+  },
+  async ({ prefabs, copyTo, dryRun }) => {
+    const params = new URLSearchParams({ prefabs: JSON.stringify(prefabs) });
+    if (copyTo) params.set("copyTo", copyTo);
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/package?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_paradox_mods_info",
+  {
+    title: "Read the player's Paradox Mods upload data",
+    description:
+      "Ask Paradox Mods for the player's own mods, the available tags and AI disclosure tags, and with modId the online state and " +
+      "visibility of one mod. Changes nothing online. Starts a background job; poll cs2_publish_status.",
+    inputSchema: {
+      prefabs: ownAssets.optional(),
+      modId: z.string().regex(/^\d+$/).optional(),
+    },
+  },
+  async ({ prefabs, modId }) => {
+    const params = new URLSearchParams();
+    if (prefabs) params.set("prefabs", JSON.stringify(prefabs));
+    if (modId) params.set("modId", modId);
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/upload/info?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+const visibilityLevel = z.enum(["private", "hidden", "unlisted", "public"]);
+
+server.registerTool(
+  "cs2_set_mod_visibility",
+  {
+    title: "Change a mod's visibility",
+    description:
+      "Change who can see one of the player's own Paradox Mods: hidden (only the player), private (the player and people given " +
+      "access on the website), unlisted (anyone with the link) or public. Only on the player's explicit request, above all for " +
+      "public: a mod with subscribers cannot be made private or hidden again. Starts a background job; poll cs2_publish_status.",
+    inputSchema: { modId: z.string().regex(/^\d+$/), visibility: visibilityLevel },
+  },
+  async ({ modId, visibility }) => {
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/upload/visibility?modId=${modId}&visibility=${visibility}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_upload_assets",
+  {
+    title: "Upload assets to Paradox Mods",
+    description:
+      "Package one or more of the player's own assets and upload them to Paradox Mods under the player's account. Only on the " +
+      "player's explicit request. Private by default: only the player can see the mod; use unlisted or public only if the player " +
+      "asks for exactly that. Paradox requires disclosing generative AI: state it truthfully in aiTags (see cs2_paradox_mods_info) " +
+      "and aiDisclosure. Use dryRun first. Starts a background job; poll cs2_publish_status and check the visibility it reports.",
+    inputSchema: {
+      prefabs: ownAssets,
+      title: z.string().min(1).max(60),
+      shortDescription: z.string().min(1),
+      longDescription: z.string().min(1),
+      preview: z.string().min(1).describe("Absolute path of the mod's thumbnail (.png or .jpg; transparency is lost)"),
+      screenshots: z.array(z.string().min(1)).max(20).optional().describe("Absolute paths of screenshots"),
+      tags: z.array(z.string()).optional().describe("Tags besides the automatic ones"),
+      aiTags: z.array(z.string()).optional(),
+      aiDisclosure: z.string().optional().describe("How AI was used"),
+      visibility: visibilityLevel.optional().describe("Default private; an update keeps the mod's visibility"),
+      modId: z.string().regex(/^\d+$/).optional().describe("Update this mod of the player instead of creating one"),
+      version: z.string().optional().describe("Required for an update"),
+      changelog: z.string().optional().describe("Required for an update"),
+      dryRun: z.boolean().optional().describe("Check everything online without packaging or uploading"),
+    },
+  },
+  async ({ prefabs, dryRun, ...options }) => {
+    if (options.modId && !(options.version && options.changelog)) {
+      return errorResult(new Error("An update needs version and changelog."));
+    }
+    const params = new URLSearchParams({
+      prefabs: JSON.stringify(prefabs),
+      options: JSON.stringify(options.modId ? options : { ...options, visibility: options.visibility ?? "private" }),
+    });
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/upload?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+registerJsonTool(
+  "cs2_publish_status",
+  "Package and upload status",
+  "State and result of the latest cs2_build_asset_package, cs2_paradox_mods_info or cs2_upload_assets job.",
+  "/editor/publish/status",
+);
+
+server.registerTool(
   "cs2_set_asset_properties",
   {
     title: "Change an asset's properties",
@@ -1085,7 +1298,7 @@ server.registerTool(
     title: "Inspect an entity",
     description:
       "Detail view of one entity (building/road) by index+version: prefab, position, status flags " +
-      "(abandoned/condemned/destroyed), renters with citizen/employee counts. Like clicking a building in game.",
+      "(abandoned/condemned/destroyed), renters with citizen/employee counts, and for buildings how their entrances and own paths join the street. Like clicking a building in game.",
     inputSchema: {
       index: z.number().int().describe("Entity index"),
       version: z.number().int().describe("Entity version"),
