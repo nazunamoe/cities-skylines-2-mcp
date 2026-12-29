@@ -1,32 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import http from "node:http";
-import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { openBridge as open } from "./open-bridge.mjs";
 
 async function openBridge(t) {
-  const requests = [];
-  const server = http.createServer((request, response) => {
-    requests.push({ method: request.method, url: new URL(request.url, "http://localhost") });
-    response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ zoned: true }));
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  t.after(() => new Promise((resolve) => server.close(resolve)));
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [fileURLToPath(new URL("../dist/index.js", import.meta.url))],
-    env: { ...process.env, CS2_BRIDGE_URL: `http://127.0.0.1:${server.address().port}` },
-    stderr: "pipe",
-  });
-  const client = new Client({ name: "regression-tests", version: "1.0.0" });
-  t.after(() => client.close());
-  await client.connect(transport);
-  return { client, requests };
+  const bridge = await open();
+  t.after(bridge.close);
+  return bridge;
 }
 
 test("zoning tools validate and forward rectangle, square and overwrite options", async (t) => {

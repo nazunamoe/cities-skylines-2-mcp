@@ -13,6 +13,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { isLocalBridge, launchGame } from "./game-process.js";
 import { waitForSimulation } from "./simulation-wait.js";
+import { annotationsFor } from "./tool-annotations.js";
 
 const { version: VERSION } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -76,6 +77,11 @@ function errorResult(err: unknown) {
 }
 
 const server = new McpServer({ name: "cs2-mcp", version: VERSION });
+
+// Every tool gets its risk hints from tool-annotations.ts.
+const registerTool = server.registerTool.bind(server);
+server.registerTool = ((name, config, handler) =>
+  registerTool(name, { ...config, annotations: annotationsFor(name) }, handler)) as typeof server.registerTool;
 
 server.registerTool(
   "cs2_ping",

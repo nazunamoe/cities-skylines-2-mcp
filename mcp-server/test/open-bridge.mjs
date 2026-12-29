@@ -1,0 +1,31 @@
+import http from "node:http";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+/** The built MCP server, connected to a stand-in for the game that records every request. */
+export async function openBridge(reply = () => ({ zoned: true })) {
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, "http://localhost");
+    requests.push({ method: request.method, url });
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(reply(url)));
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const client = new Client({ name: "regression-tests", version: "1.0.0" });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: [fileURLToPath(new URL("../dist/index.js", import.meta.url))],
+    env: { ...process.env, CS2_BRIDGE_URL: `http://127.0.0.1:${server.address().port}` },
+    stderr: "pipe",
+  }));
+  const close = async () => {
+    await client.close();
+    await new Promise((resolve) => server.close(resolve));
+  };
+  return { client, requests, close };
+}
