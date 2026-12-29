@@ -138,6 +138,35 @@ test("asset import tools validate their options and reach the right routes", asy
   assert.equal(request.url.pathname, "/editor/import/status");
 });
 
+test("asset properties read with GET and change with POST", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const call = (name, args) => client.callTool({ name, arguments: args });
+  assert.ok(!(await call("cs2_get_asset_properties", { prefab: "My Tower + Shop" })).isError);
+  assert.equal(requests.at(-1).method, "GET");
+  assert.equal(requests.at(-1).url.pathname, "/editor/asset");
+  assert.equal(requests.at(-1).url.searchParams.get("prefab"), "My Tower + Shop");
+
+  const changes = { households: 120, xp: 0, makes: [], zone: "EU Residential High", "UIObject.m_Icon": null };
+  assert.ok(!(await call("cs2_set_asset_properties", { prefab: "Tower", assetId: "ab", changes, dryRun: true })).isError);
+  let { method, url } = requests.at(-1);
+  assert.equal(method, "POST");
+  assert.equal(url.pathname, "/editor/asset/set");
+  assert.equal(url.searchParams.get("assetId"), "ab");
+  assert.equal(url.searchParams.get("dryRun"), "true");
+  assert.deepEqual(JSON.parse(url.searchParams.get("changes")), changes);
+
+  assert.ok(!(await call("cs2_set_asset_properties", { prefab: "Tower", makeSignature: true })).isError);
+  ({ url } = requests.at(-1));
+  assert.equal(url.searchParams.get("makeSignature"), "true");
+  assert.ok(!url.searchParams.has("changes") && !url.searchParams.has("dryRun"));
+
+  const count = requests.length;
+  for (const args of [{ prefab: "Tower" }, { prefab: "Tower", changes: {} }, { changes }, { prefab: "Tower", changes: { a: { b: 1 } } }]) {
+    assert.equal((await call("cs2_set_asset_properties", args)).isError, true);
+  }
+  assert.equal(requests.length, count);
+});
+
 test("editor time reads with GET and sets with POST", async (t) => {
   const { client, requests } = await openBridge(t);
   const call = (args) => client.callTool({ name: "cs2_editor_time", arguments: args });

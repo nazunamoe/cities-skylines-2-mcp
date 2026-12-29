@@ -579,6 +579,72 @@ registerJsonTool(
   "/editor/import/status",
 );
 
+const assetSchema = {
+  prefab: z.string().min(1).describe("Exact name of the building or prop"),
+  assetId: z.string().optional().describe("Needed only when several assets have this name; the error message lists the ids"),
+};
+
+server.registerTool(
+  "cs2_get_asset_properties",
+  {
+    title: "Read an asset's properties",
+    description:
+      "Read the properties of a building or prop in the open editor: households, XP reward, zone, resources, costs, lot size " +
+      "and every other component field, plus the values the game currently uses (effective) and warnings about combinations " +
+      "that do not fit, e.g. an apartment block left in an office zone. Also works for built-in assets, to compare with.",
+    inputSchema: assetSchema,
+  },
+  async ({ prefab, assetId }) => {
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_set_asset_properties",
+  {
+    title: "Change an asset's properties",
+    description:
+      "Change properties of one of the player's own assets in the open editor and save its file; all changes are applied or none. " +
+      "Read cs2_get_asset_properties first and use dryRun to preview. Built-in, subscribed and packaged assets are refused. " +
+      "Short names: households, spaceMultiplier (apartment/floor space), sells, uses, makes, stores (lists of resource names, [] = none; " +
+      "for uses [] = all), xp, constructionCost, zone, level, upkeep, electricity, water, garbage, uiGroup (build menu group); " +
+      "any other simple field as Component.field. The import panel's signature preset makes an office (zone Office High, makes Software): " +
+      "for housing set households, zone, makes and uiGroup together. makeSignature turns a zoned or plain building into a signature " +
+      "building, keeping its current households and resources. There is no undo; the result lists the old values.",
+    inputSchema: {
+      ...assetSchema,
+      changes: z
+        .record(z.string(), z.union([z.number(), z.string(), z.boolean(), z.array(z.string()), z.null()]))
+        .optional()
+        .describe('Property to new value, e.g. {"households": 120, "xp": 500, "makes": []}'),
+      makeSignature: z.boolean().optional().describe("Turn the building into a signature building; changes are applied afterwards"),
+      dryRun: z.boolean().optional().describe("Validate and show the changes without applying them"),
+    },
+  },
+  async ({ prefab, assetId, changes, makeSignature, dryRun }) => {
+    const hasChanges = changes !== undefined && Object.keys(changes).length > 0;
+    if (!hasChanges && !makeSignature) {
+      return errorResult(new Error("Provide changes and/or makeSignature."));
+    }
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (hasChanges) params.set("changes", JSON.stringify(changes));
+    if (makeSignature) params.set("makeSignature", "true");
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
 server.registerTool(
   "cs2_editor_time",
   {
