@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (93 tools)
+## Tool Reference (95 tools)
 
 ### State & view
 
@@ -206,6 +206,7 @@ Regression checks: `cd mcp-server && npm test`; from the repository root,
 | `cs2_set_popups` | Turn the game's blocking popups off, or let the mod auto-close them |
 | `cs2_save_game` | Trigger a save (recommended before large batches of changes) |
 | `cs2_list_saves` / `cs2_load_save` | List saves / load one by id (unsaved progress is lost; saves using cheat options are refused) |
+| `cs2_launch_game` / `cs2_quit_game` | Start the game through Steam into the editor, last save or main menu (Windows) / close it normally; closing an open city or editor needs `discardUnsaved` |
 
 ## Troubleshooting
 

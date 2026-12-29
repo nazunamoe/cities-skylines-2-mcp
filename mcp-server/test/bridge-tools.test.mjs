@@ -225,6 +225,13 @@ test("editor placement, props, saves and clean screenshots reach the right route
   assert.equal(request.url.pathname, "/game/load");
   assert.equal(request.url.searchParams.get("saveId"), "abc");
 
+  request = await call("cs2_quit_game", {});
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/game/quit");
+  assert.ok(!request.url.searchParams.has("discardUnsaved"));
+  request = await call("cs2_quit_game", { discardUnsaved: true });
+  assert.equal(request.url.searchParams.get("discardUnsaved"), "true");
+
   request = await call("cs2_screenshot", { clean: true });
   assert.equal(request.url.searchParams.get("clean"), "true");
 });

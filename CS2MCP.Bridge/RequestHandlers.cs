@@ -161,6 +161,8 @@ namespace CS2MCP
                     return ListThemes();
                 case "/game/new":
                     return NewGame(request);
+                case "/game/quit":
+                    return QuitGame(request);
                 case "/game/load":
                     return LoadGameSave(request);
                 case "/city/tiles":

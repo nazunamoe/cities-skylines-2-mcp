@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { isLocalBridge, launchGame } from "./game-process.js";
 import { waitForSimulation } from "./simulation-wait.js";
 
 const { version: VERSION } = JSON.parse(
@@ -29,7 +30,7 @@ function isMutatingPath(path: string): boolean {
     path.startsWith("/build/") ||
     path.startsWith("/sim/") ||
     path.endsWith("/set") ||
-    ["/game/save", "/game/new", "/game/load", "/ui/popups/dismiss", "/city/tiles/buy", "/city/taxes/resource", "/transit/routes/create", "/transit/stops/place", "/transit/lines/create", "/transit/lines/delete"].includes(path)
+    ["/game/save", "/game/new", "/game/load", "/game/quit", "/ui/popups/dismiss", "/city/tiles/buy", "/city/taxes/resource", "/transit/routes/create", "/transit/stops/place", "/transit/lines/create", "/transit/lines/delete"].includes(path)
   );
 }
 
@@ -1199,6 +1200,58 @@ server.registerTool(
     const params = new URLSearchParams({ saveId });
     try {
       return jsonResult(await bridgeJson(`/game/load?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_launch_game",
+  {
+    title: "Start the game",
+    description:
+      "Start Cities: Skylines II on this computer through Steam, directly into the editor, the last save or the main menu. " +
+      "Does nothing when it is running already. Returns at once: poll cs2_ping every 10 to 20 seconds until isLoading is false " +
+      "and the game mode is right; that can take several minutes. If it does not start, Steam or the Paradox launcher may be " +
+      "waiting for the player to confirm something. Windows only.",
+    inputSchema: {
+      target: z.enum(["editor", "lastSave", "mainMenu"]).describe("What to open"),
+    },
+  },
+  async ({ target }) => {
+    if (!isLocalBridge(BRIDGE_URL)) {
+      return errorResult(new Error("The bridge is on another computer; start the game there."));
+    }
+    try {
+      const started = await launchGame(target);
+      return jsonResult({
+        started,
+        target,
+        note: started ? "poll cs2_ping until the game has loaded" : "the game is running already and was left as it is",
+      });
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_quit_game",
+  {
+    title: "Quit the game",
+    description:
+      "Close Cities: Skylines II normally, e.g. to deploy a new mod build. Refused while it loads, saves or imports an asset. " +
+      "Everything unsaved in the open city or editor map is lost, so ask the player before passing discardUnsaved. " +
+      "Assets changed with cs2_set_asset_properties or cs2_import_asset are saved already. " +
+      "The game is closed when cs2_ping no longer answers and its process has ended; wait about 30 seconds.",
+    inputSchema: {
+      discardUnsaved: z.boolean().optional().describe("Required as true when a city or the editor is open"),
+    },
+  },
+  async ({ discardUnsaved }) => {
+    try {
+      return jsonResult(await bridgeJson(discardUnsaved ? "/game/quit?discardUnsaved=true" : "/game/quit"));
     } catch (err) {
       return errorResult(err);
     }
