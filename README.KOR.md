@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.CHS.md) | [正體中文](README.CHT.md) | [日本語](README.JPN.md) | 한국어
 
-CS2MCP는 MCP 클라이언트가 실행 중인 Cities: Skylines II와 상호작용할 수 있게 해 주는 MCP 서버이자 게임 내 모드입니다. 도시 데이터 조회, 카메라 제어, 스크린샷 촬영, 도로와 건물 건설, 구역 지정, 재정과 정책 관리, 시뮬레이션 시간 제어를 위한 도구를 제공합니다.
+CS2MCP는 MCP 클라이언트가 실행 중인 Cities: Skylines II와 상호작용할 수 있게 해 주는 MCP 서버이자 게임 내 모드입니다. 도시 데이터 조회, 카메라 제어, 스크린샷 촬영, 도로와 건물 건설, 구역 지정, 재정과 정책 관리, 시뮬레이션 시간 제어, 그리고 직접 만든 에셋을 가져와 편집하고 Paradox Mods에 배포하기 위한 도구를 제공합니다.
 
 ## 구조
 
@@ -89,16 +89,17 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 
 게임을 실행하고 세이브를 불러온 상태에서 "우리 도시의 재정 상태는 어때?", "강가에 주거 구역을 지정해 줘", "공업 지역과 고속도로를 잇는 도로를 지어 줘"와 같이 요청할 수 있습니다.
 
-## 도구 목록(83개)
+## 도구 목록(105개)
 
 ### 상태 및 화면
 
 | 도구 | 설명 |
 |---|---|
 | `cs2_ping` | 브리지 동작 여부, 모드 버전, 게임 모드(로딩 중에도 응답) |
+| `cs2_list_mods` | 불러온 코드 모드(버전, 상태, 로드 오류)와 활성 Paradox Mods 플레이셋의 모드 목록. 플레이셋 전환은 불가 |
 | `cs2_game_state` | 모드, 도시 이름, 일시정지/속도, 게임 내 날짜와 시간 |
 | `cs2_city_overview` | 인구, 행복도, 건강, 자금, XP, 날짜 |
-| `cs2_screenshot` | 현재 화면을 PNG로 촬영(프레임 끝에서 캡처, 기본 너비 1280px) |
+| `cs2_screenshot` | 현재 화면을 PNG로 촬영(프레임 끝에서 캡처, 기본 너비 1280px). `clean=true`이면 게임 UI를 제외 |
 | `cs2_get_camera` / `cs2_set_camera` | 카메라 읽기/쓰기(기준점/각도/줌). `cs2_screenshot`과 함께 사용해 구도를 잡습니다 |
 
 ### 도시 데이터
@@ -119,13 +120,13 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | `cs2_road_graph` | 특정 지역의 도로 구간과 교차로, 방향, 흐름, 신호등(선택 시 역 선로를 포함한 모든 네트워크) |
 | `cs2_production` | 경제 > 생산 탭의 자원별 정보: 생산, 소비(기업 투입, 가구, 상업/공업/사무, 유지), 흑자 또는 적자, 수입/수출, 저장량과 용량 |
 | `cs2_resources` | 천연자원 격자(비옥도, 광석, 석유, 어류는 게임의 셀 맵, 산림은 나무의 목재량 기준)와 총량 및 가장 풍부한 군집 |
-| `cs2_inspect` | 단일 엔티티의 상세 정보(거주자/직원/상태 플래그) |
+| `cs2_inspect` | 단일 엔티티의 상세 정보(거주자/직원/상태 플래그). 건물은 입구와 자체 보도가 도로에 연결된 상태, 그 보도 위의 보행자도 표시 |
 
 ### 건설
 
 | 도구 | 설명 |
 |---|---|
-| `cs2_find_prefabs` | 건물/도로/네트워크/나무 프리팹을 이름으로 검색 |
+| `cs2_find_prefabs` | 건물/도로/네트워크/나무/소품 프리팹을 이름으로 검색 |
 | `cs2_place_building` | 건물/나무 배치(지형에서 높이 산출, 회전, 게임 자체 검증) |
 | `cs2_build_road` | 모든 네트워크 구간: 직선 / `cx,cz`를 이용한 곡선 / `e1,e2`를 이용한 고가(교량, 램프) |
 | `cs2_upgrade_road` | 도로 업그레이드: 잔디/나무/넓은 보도/방음벽/주차/조명/중앙분리대 |
@@ -157,6 +158,26 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 
 회귀 검사: `cd mcp-server && npm test`. 저장소 루트에서
 `pwsh -File tests/bridge-regressions.ps1`을 실행하면 게임을 켜지 않고 격자 계획을 검사합니다.
+
+### 에셋 편집과 배포
+
+| 도구 | 설명 |
+|---|---|
+| `cs2_editor_place_asset` | 열려 있는 에셋 에디터에서 지정한 좌표나 카메라가 보는 지점에 건물/나무/소품 배치 |
+| `cs2_editor_time` | 열려 있는 에디터의 시각 조회, 설정, 초기화(조명 미리보기용이며 저장되지 않음) |
+| `cs2_check_import` | 가져오기 전에 모델 폴더(FBX + 텍스처)가 에셋 파이프라인의 이름 및 구성 규칙에 맞는지 검사 |
+| `cs2_import_asset` / `cs2_import_status` | 게임 자체의 가져오기 파이프라인으로 소품이나 건물 하나를 백그라운드에서 가져오기. 기존 에셋의 속성을 복사할 수 있으며, 요청하지 않으면 덮어쓰지 않음 |
+| `cs2_get_asset_properties` / `cs2_set_asset_properties` | 에디터에서 모든 건물과 소품의 속성 조회. 직접 만든 에셋은 세대수, XP, 구역, 자원, 비용을 바꾸거나 시그니처 건물로 전환해 저장(전체 검증, 드라이 런 지원) |
+| `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | 에셋에 포함된 소품과 마커의 위치 조회. 직접 만든 에셋에는 추가/삭제 가능(예: 입구의 `Pedestrian Spawn Location`, 드라이 런 지원) |
+| `cs2_get_asset_paths` / `cs2_set_asset_path` | 에셋에 포함된 네트워크 조회. 직접 만든 에셋에는 추가/삭제 가능(예: 입구에서 부지의 도로 쪽까지 잇는 `Invisible Pedestrian Path`, 드라이 런 지원) |
+| `cs2_set_asset_icon` | 이미지를 에셋의 메뉴 아이콘과 시그니처 해금 그림으로 설정 |
+| `cs2_build_asset_package` | 직접 만든 에셋을 하나 이상 묶어 업로드 없이 패키지(.cok)로 만들기 |
+| `cs2_paradox_mods_info` | 내 모드 목록, 사용할 수 있는 태그, 특정 모드의 온라인 상태와 공개 범위 조회(읽기 전용) |
+| `cs2_upload_assets` | 직접 만든 에셋을 하나 이상 묶어 새 모드로 업로드(따로 요청하지 않으면 **비공개**)하거나 기존 모드 업데이트(드라이 런 지원) |
+| `cs2_publish_status` | 가장 최근의 패키지, 업로드, 공개 범위 변경 작업의 진행 상황과 결과 |
+| `cs2_set_mod_visibility` | 내 모드를 비공개, 숨김, 일부 공개(링크), 공개 중 하나로 변경 |
+
+이 도구들은 열려 있는 에셋 에디터에서 동작합니다. 업로드에는 게임에 로그인된 Paradox 계정을 사용합니다. 새 모드는 항상 숨김(hidden) 상태로 만들어지며, Paradox Mods의 처리가 끝나면 요청한 공개 범위(기본값은 비공개)로 바뀝니다. Paradox는 생성형 AI 사용을 밝히도록 요구하므로 `aiTags`와 `aiDisclosure`를 사용하세요.
 
 ### 재정 및 정책
 
@@ -199,6 +220,8 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | `cs2_dismiss_popups` | 열려 있는 마일스톤/시그니처 팝업 닫기(강제 일시정지 해제) |
 | `cs2_set_popups` | 게임 진행을 막는 팝업을 끄거나 모드가 자동으로 닫도록 설정 |
 | `cs2_save_game` | 저장 실행(대규모 변경 전에 권장) |
+| `cs2_list_saves` / `cs2_load_save` | 저장 목록 조회 / ID로 저장 불러오기(저장하지 않은 진행 상황은 사라지며, 치트 옵션을 사용한 저장은 거부) |
+| `cs2_launch_game` / `cs2_quit_game` | Paradox 런처 없이 게임을 에디터, 마지막 저장, 메인 메뉴로 시작(Windows, Steam 실행 필요) / 정상 종료. 도시나 에디터가 열려 있으면 `discardUnsaved` 필요 |
 
 ## 문제 해결
 

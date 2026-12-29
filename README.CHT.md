@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.CHS.md) | 正體中文 | [日本語](README.JPN.md) | [한국어](README.KOR.md)
 
-CS2MCP 由一個 MCP 伺服器和一個遊戲內模組組成，供 MCP 用戶端與執行中的 Cities: Skylines II 互動。提供的工具包括讀取城市資料、控制相機、擷取畫面、建造道路與建築、劃設分區、管理財政與政策，以及控制模擬時間。
+CS2MCP 由一個 MCP 伺服器和一個遊戲內模組組成，供 MCP 用戶端與執行中的 Cities: Skylines II 互動。提供的工具包括讀取城市資料、控制相機、擷取畫面、建造道路與建築、劃設分區、管理財政與政策，控制模擬時間，以及匯入、編輯自製資產並發布到 Paradox Mods。
 
 ## 架構
 
@@ -89,16 +89,17 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 
 啟動遊戲並載入存檔後，可以提出這類請求：「看看我的城市財政狀況」、「在河邊劃設一片住宅區」、「蓋一條路把工業區接上高速公路」。
 
-## 工具總覽（83 個）
+## 工具總覽（105 個）
 
 ### 狀態與畫面
 
 | 工具 | 說明 |
 |---|---|
 | `cs2_ping` | 橋接模組是否運作、模組版本、遊戲模式（載入存檔時也會回應） |
+| `cs2_list_mods` | 已載入的程式碼模組（版本、狀態、載入錯誤）與目前 Paradox Mods 播放集中的模組；無法切換播放集 |
 | `cs2_game_state` | 模式、城市名稱、暫停／速度、遊戲內日期與時間 |
 | `cs2_city_overview` | 人口、幸福指數、健康度、資金、XP、日期 |
-| `cs2_screenshot` | 目前畫面的 PNG（於影格結束時擷取，預設寬度 1280 像素） |
+| `cs2_screenshot` | 目前畫面的 PNG（於影格結束時擷取，預設寬度 1280 像素）；`clean=true` 時不含遊戲介面 |
 | `cs2_get_camera` / `cs2_set_camera` | 讀取與設定相機（觀察點／角度／縮放），可搭配 `cs2_screenshot` 取景 |
 
 ### 城市資料
@@ -119,13 +120,13 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_road_graph` | 區域內的路段及其路口、方向、流量與交通號誌燈（可選擇包含所有網路，含車站軌道） |
 | `cs2_production` | 各資源的經濟 > 生產分頁資料：產量、消耗（公司原料、家庭、商業／工業／辦公、維護）、盈餘或短缺、進出口、儲存量與容量 |
 | `cs2_resources` | 自然資源網格（沃地、礦石、石油、魚取自遊戲的網格圖，森林取自樹木的木材量），附總量與蘊藏最豐富的區塊 |
-| `cs2_inspect` | 單一實體的詳細資料（居民／員工／狀態旗標） |
+| `cs2_inspect` | 單一實體的詳細資料（居民／員工／狀態旗標）；建築還會顯示入口與自帶步道和道路的連接情形，以及步道上的行人 |
 
 ### 建造
 
 | 工具 | 說明 |
 |---|---|
-| `cs2_find_prefabs` | 依名稱搜尋建築／道路／網路／樹木預製件 |
+| `cs2_find_prefabs` | 依名稱搜尋建築／道路／網路／樹木／道具預製件 |
 | `cs2_place_building` | 放置建築／樹木（自動取樣地形高度、可旋轉、原生驗證） |
 | `cs2_build_road` | 任意網路路段：直線／以 `cx,cz` 指定曲線／以 `e1,e2` 指定高度（橋梁、匝道） |
 | `cs2_upgrade_road` | 道路升級：草坪／樹木／寬闊人行道／音障／停車／路燈／中央分隔島 |
@@ -149,6 +150,26 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 網格劃設分區使用遊戲的暫存區塊與套用流程，並保留已占用與被排除的格子。狀態中的 `cellsSubmitted` 是提交的格子修改數，不代表已確認長出建築。載入不同的城市後，原本的網格工作會失敗。結果不明的道路操作不會自動重試，請先檢查現場再重試。`cs2_connect_road dryRun=true` 只預覽貼齊結果，不會實際建造。
 
 迴歸檢查：執行 `cd mcp-server && npm test`；在儲存庫根目錄執行 `pwsh -File tests/bridge-regressions.ps1` 可檢查網格規劃，不需要啟動遊戲。
+
+### 資產編輯與發布
+
+| 工具 | 說明 |
+|---|---|
+| `cs2_editor_place_asset` | 在已開啟的資產編輯器中，於指定座標或相機注視點放置建築／樹木／道具 |
+| `cs2_editor_time` | 讀取、設定或重設編輯器中的時刻（僅供預覽光照，不會儲存） |
+| `cs2_check_import` | 匯入前檢查模型資料夾（FBX 與貼圖）是否符合資產管線的命名與結構規則 |
+| `cs2_import_asset` / `cs2_import_status` | 透過遊戲本身的匯入管線在背景匯入一個道具或建築，可複製現有資產的屬性；除非明確要求，否則不會覆寫 |
+| `cs2_get_asset_properties` / `cs2_set_asset_properties` | 讀取編輯器中任意建築或道具的屬性；可修改並儲存自製資產的戶數、XP、分區、資源、費用，或將建築轉為特色建築（整體驗證，支援試執行） |
+| `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | 列出資產包含的道具與標記及其位置；可在自製資產上新增或移除，例如入口處的 `Pedestrian Spawn Location`（支援試執行） |
+| `cs2_get_asset_paths` / `cs2_set_asset_path` | 列出資產自帶的網路；可在自製資產上新增或移除，例如從入口通往地塊臨路側的 `Invisible Pedestrian Path`（支援試執行） |
+| `cs2_set_asset_icon` | 將圖片設為資產的選單圖示與特色建築的解鎖圖片 |
+| `cs2_build_asset_package` | 將一個或多個自製資產打包（.cok），不上傳 |
+| `cs2_paradox_mods_info` | 讀取自己的模組、可用標籤，以及指定模組的線上狀態與可見性（唯讀） |
+| `cs2_upload_assets` | 將一個或多個自製資產作為新模組上傳（除非另行要求，否則為**私人**），或更新現有模組（支援試執行） |
+| `cs2_publish_status` | 最近一次打包、上傳或可見性變更工作的進度與結果 |
+| `cs2_set_mod_visibility` | 將自己的模組設為私人、隱藏、不公開列出（僅限連結）或公開 |
+
+這些工具在已開啟的資產編輯器中使用。上傳時使用遊戲中已登入的 Paradox 帳號。新模組一律先以隱藏（hidden）狀態建立，待 Paradox Mods 處理完成後，再切換為所要求的可見性（預設為私人）。Paradox 要求揭露生成式 AI 的使用情形，請使用 `aiTags` 與 `aiDisclosure`。
 
 ### 財政與政策
 
@@ -191,6 +212,8 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_dismiss_popups` | 關閉已開啟的里程碑／標誌性建築彈出視窗（解除強制暫停） |
 | `cs2_set_popups` | 關閉遊戲的阻擋式彈出視窗，或讓模組自動關閉它們 |
 | `cs2_save_game` | 觸發存檔（建議在大量變更前使用） |
+| `cs2_list_saves` / `cs2_load_save` | 列出存檔／依 ID 載入存檔（未儲存的進度會遺失；使用過作弊選項的存檔會被拒絕） |
+| `cs2_launch_game` / `cs2_quit_game` | 不經 Paradox 啟動器，直接啟動遊戲進入編輯器、最近的存檔或主選單（Windows，需執行 Steam）／正常關閉遊戲；若城市或編輯器處於開啟狀態，需要 `discardUnsaved` |
 
 ## 疑難排解
 

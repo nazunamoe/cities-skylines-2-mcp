@@ -2,7 +2,7 @@
 
 English | [简体中文](README.CHS.md) | [正體中文](README.CHT.md) | [日本語](README.JPN.md) | [한국어](README.KOR.md)
 
-CS2MCP is an MCP server and in-game mod that let MCP clients interact with a running Cities: Skylines II game. It provides tools for reading city data, controlling the camera, taking screenshots, building roads and buildings, zoning, managing finances and policies, and controlling simulation time.
+CS2MCP is an MCP server and in-game mod that let MCP clients interact with a running Cities: Skylines II game. It provides tools for reading city data, controlling the camera, taking screenshots, building roads and buildings, zoning, managing finances and policies, controlling simulation time, and importing, editing and publishing your own assets.
 
 ## Architecture
 
@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (95 tools)
+## Tool Reference (105 tools)
 
 ### State & view
 
@@ -120,7 +120,7 @@ With the game running and a save loaded, example requests include "How are my ci
 | `cs2_road_graph` | Road segments of an area with their junctions, direction, flow and traffic lights (optionally every network, incl. station tracks) |
 | `cs2_production` | Economy > Production tab per resource: production, consumption (company inputs, households, commerce/industry/offices, upkeep), surplus or deficit, import/export, storage and capacity |
 | `cs2_resources` | Natural resource grid (fertility, ore, oil, fish from the game's cell map; forest from tree wood) with totals and the richest clusters |
-| `cs2_inspect` | Single-entity detail (residents/employees/status flags) |
+| `cs2_inspect` | Single-entity detail (residents/employees/status flags); for a building also how its entrances and own paths join the street, and who is walking on them |
 
 ### Construction
 
@@ -128,17 +128,6 @@ With the game running and a save loaded, example requests include "How are my ci
 |---|---|
 | `cs2_find_prefabs` | Search building/road/network/tree/prop prefabs by name (city or editor) |
 | `cs2_place_building` | Place buildings/trees/props (terrain-sampled height, rotation, native validation) |
-| `cs2_editor_place_asset` | Place a building/tree/prop in the open asset editor, at coordinates or at the camera's look-at point. Does not import, save or publish assets |
-| `cs2_editor_time` | Read, set or reset the time of day in the open editor (lighting preview, not saved) |
-| `cs2_check_import` | Check a model folder (FBX + textures) against the asset pipeline's naming and layout rules before importing |
-| `cs2_import_asset` / `cs2_import_status` | Import one prop or building in the open editor through the game's own import pipeline, optionally copying an existing asset's properties, as a background job; refuses to overwrite unless asked |
-| `cs2_get_asset_properties` / `cs2_set_asset_properties` | Read any building or prop in the open editor; change and save your own ones: households, XP, zone, resources, costs, or turn a building into a signature building (validated as a whole, with dry run) |
-| `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | List an asset's props and markers with their positions; add or remove them on your own assets, e.g. a `Pedestrian Spawn Location` at the entrance (with dry run) |
-| `cs2_get_asset_paths` / `cs2_set_asset_path` | List an asset's own networks; add an invisible walkway from the entrance to the road side of the lot (with dry run) |
-| `cs2_set_asset_icon` | Use an image as the asset's menu icon and signature unlock picture |
-| `cs2_build_asset_package` | Package one or more of your own assets (.cok) without uploading |
-| `cs2_paradox_mods_info` / `cs2_upload_assets` / `cs2_publish_status` | Upload your assets to Paradox Mods, **private** unless you ask otherwise, or update a mod; read back its visibility |
-| `cs2_set_mod_visibility` | Make one of your mods private, hidden, unlisted or public |
 | `cs2_build_road` | Any network segment: straight / curved via `cx,cz` / elevated via `e1,e2` (bridges, ramps) |
 | `cs2_upgrade_road` | Road upgrades: grass/trees/wide sidewalk/sound barrier/parking/lighting/median |
 | `cs2_set_junction_control` | Set a junction to traffic lights, no lights, an all-way stop or the game default (the intersection tools' node upgrades) |
@@ -169,6 +158,26 @@ operation whose result is unknown is not retried automatically; inspect it befor
 
 Regression checks: `cd mcp-server && npm test`; from the repository root,
 `pwsh -File tests/bridge-regressions.ps1` checks grid planning without starting the game.
+
+### Asset editor & publishing
+
+| Tool | Description |
+|---|---|
+| `cs2_editor_place_asset` | Place a building/tree/prop in the open asset editor, at coordinates or at the camera's look-at point |
+| `cs2_editor_time` | Read, set or reset the time of day in the open editor (lighting preview, not saved) |
+| `cs2_check_import` | Check a model folder (FBX + textures) against the asset pipeline's naming and layout rules before importing |
+| `cs2_import_asset` / `cs2_import_status` | Import one prop or building in the open editor through the game's own import pipeline, optionally copying an existing asset's properties, as a background job; refuses to overwrite unless asked |
+| `cs2_get_asset_properties` / `cs2_set_asset_properties` | Read any building or prop in the open editor; change and save your own ones: households, XP, zone, resources, costs, or turn a building into a signature building (validated as a whole, with dry run) |
+| `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | List an asset's props and markers with their positions; add or remove them on your own assets, e.g. a `Pedestrian Spawn Location` at the entrance (with dry run) |
+| `cs2_get_asset_paths` / `cs2_set_asset_path` | List an asset's own networks; add or remove them on your own assets, e.g. an `Invisible Pedestrian Path` from the entrance to the road side of the lot (with dry run) |
+| `cs2_set_asset_icon` | Use an image as the asset's menu icon and signature unlock picture |
+| `cs2_build_asset_package` | Package one or more of your own assets (.cok) without uploading |
+| `cs2_paradox_mods_info` | Your mods, the available tags, and the online state and visibility of one mod (read only) |
+| `cs2_upload_assets` | Upload one or more of your own assets as a new mod, **private** unless you ask otherwise, or update a mod (with dry run) |
+| `cs2_publish_status` | Progress and result of the latest package, upload or visibility job |
+| `cs2_set_mod_visibility` | Make one of your mods private, hidden, unlisted or public |
+
+These tools work in the open asset editor. Uploads use the Paradox account logged in to the game. A new mod is always hidden at first; once Paradox Mods has processed it, the tool switches it to the requested visibility (private by default). Paradox asks authors to disclose the use of generative AI: use `aiTags` and `aiDisclosure`.
 
 ### Finance & policy
 
