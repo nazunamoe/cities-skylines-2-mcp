@@ -272,3 +272,18 @@ test("asset paths, icons, packages and uploads", async (t) => {
   }
   assert.equal(requests.length, 8);
 });
+
+test("a new city needs a map and never discards an open one unasked", async (t) => {
+  const { client, requests } = await openBridge(t);
+  await client.callTool({ name: "cs2_list_maps", arguments: {} });
+  assert.deepEqual(requests.map((r) => `${r.method} ${r.url.pathname}`), ["GET /game/maps", "GET /game/themes"]);
+  const missing = await client.callTool({ name: "cs2_new_game", arguments: { cityName: "Test" } });
+  assert.equal(missing.isError, true);
+  await client.callTool({ name: "cs2_new_game", arguments: { mapId: "Game/1", cityName: "시험 도시", theme: "European" } });
+  assert.equal(requests.length, 3);
+  const { method, url } = requests[2];
+  assert.equal(`${method} ${url.pathname}`, "POST /game/new");
+  assert.equal(url.searchParams.get("cityName"), "시험 도시");
+  assert.equal(url.searchParams.get("theme"), "European");
+  assert.ok(!url.searchParams.has("discardUnsaved"));
+});

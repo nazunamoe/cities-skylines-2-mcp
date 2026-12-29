@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (105 tools)
+## Tool Reference (107 tools)
 
 ### State & view
 
@@ -221,6 +221,7 @@ These tools work in the open asset editor. Uploads use the Paradox account logge
 | `cs2_set_popups` | Turn the game's blocking popups off, or let the mod auto-close them |
 | `cs2_save_game` | Trigger a save (recommended before large batches of changes) |
 | `cs2_list_saves` / `cs2_load_save` | List saves / load one by id (unsaved progress is lost; saves using cheat options are refused) |
+| `cs2_list_maps` / `cs2_new_game` | List the maps and building themes for a new city / start one with normal rules; with a city or the editor open it needs `discardUnsaved` |
 | `cs2_launch_game` / `cs2_quit_game` | Start the game into the editor, last save or main menu without the Paradox launcher (Windows, Steam must be running) / close it normally; closing an open city or editor needs `discardUnsaved` |
 
 ## Troubleshooting

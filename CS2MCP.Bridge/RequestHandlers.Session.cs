@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Game;
 using Game.Assets;
 using Game.SceneFlow;
 using Game.UI.Menu;
@@ -57,7 +58,6 @@ namespace CS2MCP
                     id = m.id,
                     name = m.displayName,
                     theme = m.theme,
-                    playable = m.isPlayable,
                     locked = m.locked,
                     area = m.area,
                     buildableLand = m.buildableLand,
@@ -117,13 +117,18 @@ namespace CS2MCP
             {
                 return BridgeResponse.Error(503, "menu system unavailable");
             }
+            return BridgeResponse.Json(new { themes = ThemeIds(menu) });
+        }
+
+        private static List<string> ThemeIds(MenuUISystem menu)
+        {
             var list = new List<string>();
             var themes = CallMenu(menu, "GetThemes") as System.Collections.IEnumerable;
             foreach (MenuUISystem.ThemeInfo t in themes ?? new MenuUISystem.ThemeInfo[0])
             {
                 list.Add(t.id);
             }
-            return BridgeResponse.Json(new { themes = list });
+            return list;
         }
 
         private BridgeResponse NewGame(BridgeRequest request)
@@ -141,8 +146,32 @@ namespace CS2MCP
             {
                 return BridgeResponse.Error(400, "mapId is required (see /game/maps)");
             }
+            if (TransitToolsBusy(out BridgeResponse busy))
+            {
+                return busy;
+            }
+            request.TryGetBool("discardUnsaved", out bool discardUnsaved);
+            if (GameManager.instance.gameMode != GameMode.MainMenu && !discardUnsaved)
+            {
+                return BridgeResponse.Error(409,
+                    "a city or the editor is open and unsaved changes would be lost; save first, then pass discardUnsaved=true");
+            }
+            MapInfo map = ReadBinding<List<MapInfo>>(menu, "m_MapsBinding")?.Find(m => m.id == mapId);
+            if (map == null)
+            {
+                return BridgeResponse.Error(404, "map not found: " + mapId + " (see /game/maps)");
+            }
+            if (map.locked)
+            {
+                return BridgeResponse.Error(409, $"map '{map.displayName}' is locked, probably by a missing DLC");
+            }
             request.Query.TryGetValue("cityName", out string cityName);
             request.Query.TryGetValue("theme", out string theme);
+            List<string> themes = ThemeIds(menu);
+            if (!string.IsNullOrEmpty(theme) && !themes.Contains(theme))
+            {
+                return BridgeResponse.Error(400, $"unknown theme '{theme}'; use one of: {string.Join(", ", themes)}");
+            }
             request.Query.TryGetValue("gameMode", out string gameMode);
             request.TryGetBool("leftHandTraffic", out bool leftHand);
             request.TryGetBool("naturalDisasters", out bool disasters);

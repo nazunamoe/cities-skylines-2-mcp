@@ -1478,6 +1478,58 @@ registerJsonTool(
 registerJsonTool("cs2_list_saves", "List saves", "List saved games with their ids.", "/game/saves");
 
 server.registerTool(
+  "cs2_list_maps",
+  {
+    title: "List maps for a new city",
+    description:
+      "List the maps a new city can be started on, with id, theme, buildable land, water, climate, outside connections and " +
+      "natural resources, and the building themes to choose from. Used with cs2_new_game.",
+    inputSchema: {},
+  },
+  async () => {
+    try {
+      const maps = (await bridgeJson("/game/maps")) as object;
+      const themes = (await bridgeJson("/game/themes")) as object;
+      return jsonResult({ ...themes, ...maps });
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_new_game",
+  {
+    title: "Start a new city",
+    description:
+      "Start a new city on a map from cs2_list_maps, with normal rules: the options for unlimited money, unlocking everything " +
+      "and all map tiles stay off. Everything unsaved in the open city or editor map is lost, so ask the player before passing " +
+      "discardUnsaved. The new city is not saved until cs2_save_game. Returns at once: poll cs2_game_state until cityLoaded is " +
+      "true and isLoading is false.",
+    inputSchema: {
+      mapId: z.string().min(1).describe("Map id from cs2_list_maps"),
+      cityName: z.string().min(1).describe("Name of the city"),
+      theme: z.string().min(1).optional().describe("Theme id from cs2_list_maps; default the map's own"),
+      leftHandTraffic: z.boolean().optional().describe("Drive on the left (default false)"),
+      naturalDisasters: z.boolean().optional().describe("Default false"),
+      discardUnsaved: z.boolean().optional().describe("Required as true when a city or the editor is open"),
+    },
+  },
+  async ({ mapId, cityName, theme, leftHandTraffic, naturalDisasters, discardUnsaved }) => {
+    const params = new URLSearchParams({ mapId, cityName });
+    if (theme) params.set("theme", theme);
+    if (leftHandTraffic) params.set("leftHandTraffic", "true");
+    if (naturalDisasters) params.set("naturalDisasters", "true");
+    if (discardUnsaved) params.set("discardUnsaved", "true");
+    try {
+      return jsonResult(await bridgeJson(`/game/new?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
   "cs2_load_save",
   {
     title: "Load a save",
