@@ -235,3 +235,22 @@ test("editor placement, props, saves and clean screenshots reach the right route
   request = await call("cs2_screenshot", { clean: true });
   assert.equal(request.url.searchParams.get("clean"), "true");
 });
+
+test("asset sub-objects read with GET and change with POST", async (t) => {
+  const { client, requests } = await openBridge(t);
+  await client.callTool({ name: "cs2_get_asset_subobjects", arguments: { prefab: "Tower", query: "Spawn" } });
+  assert.equal(requests[0].method, "GET");
+  assert.equal(requests[0].url.pathname, "/editor/asset/subobjects");
+
+  const add = [{ object: "Pedestrian Spawn Location", x: -4.3, z: -4.3, rotation: 228 }];
+  await client.callTool({ name: "cs2_set_asset_subobjects", arguments: { prefab: "Tower", add, dryRun: true } });
+  assert.equal(requests[1].method, "POST");
+  assert.equal(requests[1].url.pathname, "/editor/asset/subobjects/set");
+  assert.deepEqual(JSON.parse(requests[1].url.searchParams.get("add")), add);
+  assert.equal(requests[1].url.searchParams.get("dryRun"), "true");
+
+  for (const args of [{ prefab: "Tower" }, { prefab: "Tower", add: [{ object: "X", x: 1 }] }]) {
+    assert.equal((await client.callTool({ name: "cs2_set_asset_subobjects", arguments: args })).isError, true);
+  }
+  assert.equal(requests.length, 2);
+});

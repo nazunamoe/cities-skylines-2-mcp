@@ -103,6 +103,10 @@ namespace CS2MCP
                     return AssetImportStatus();
                 case "/editor/asset":
                     return GetAssetProperties(request);
+                case "/editor/asset/subobjects":
+                    return GetSubObjects(request);
+                case "/editor/asset/subobjects/set":
+                    return SetSubObjects(request);
                 case "/editor/asset/set":
                     return SetAssetProperties(request);
                 case "/editor/time":

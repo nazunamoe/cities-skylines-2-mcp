@@ -607,6 +607,77 @@ server.registerTool(
 );
 
 server.registerTool(
+  "cs2_get_asset_subobjects",
+  {
+    title: "List an asset's sub-objects",
+    description:
+      "List the objects that belong to a building or prop in the open editor, with positions relative to the asset: props, " +
+      "trees and markers such as 'Pedestrian Spawn Location', where residents and visitors enter. Also works for built-in " +
+      "assets, to see how they are set up.",
+    inputSchema: {
+      ...assetSchema,
+      query: z.string().optional().describe("Case-insensitive filter on the sub-object's name"),
+    },
+  },
+  async ({ prefab, assetId, query }) => {
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (query) params.set("query", query);
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/subobjects?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_set_asset_subobjects",
+  {
+    title: "Add or remove an asset's sub-objects",
+    description:
+      "Add sub-objects to one of the player's own assets in the open editor and/or remove all with one name, then save its file; " +
+      "all changes are applied or none. To move an object, pass its name in remove and the new position in add. Use dryRun first. " +
+      "Positions are meters from the asset's origin: +z is its front (road side), y is up. There is no undo.",
+    inputSchema: {
+      ...assetSchema,
+      add: z
+        .array(
+          z.object({
+            object: z.string().min(1).describe("Exact name of an object prefab, e.g. 'Pedestrian Spawn Location'"),
+            x: z.number(),
+            z: z.number(),
+            y: z.number().optional().describe("Default 0, the ground"),
+            rotation: z.number().optional().describe("Degrees around y; 0 faces +z, 90 faces +x (default 0)"),
+            probability: z.number().int().min(1).max(100).optional().describe("Percent (default 100)"),
+            parentMesh: z.number().int().min(-1).optional().describe("-1 = stands on the ground (default)"),
+            group: z.number().int().min(-1).optional().describe("Default 0"),
+          }),
+        )
+        .max(100)
+        .optional(),
+      remove: z.string().min(1).optional().describe("Remove all sub-objects with exactly this name"),
+      dryRun: z.boolean().optional().describe("Validate and show the result without applying it"),
+    },
+  },
+  async ({ prefab, assetId, add, remove, dryRun }) => {
+    if (!add?.length && !remove) {
+      return errorResult(new Error("Provide add and/or remove."));
+    }
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    if (add?.length) params.set("add", JSON.stringify(add));
+    if (remove) params.set("remove", remove);
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/subobjects/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
   "cs2_set_asset_properties",
   {
     title: "Change an asset's properties",

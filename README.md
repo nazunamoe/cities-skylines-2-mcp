@@ -133,6 +133,7 @@ With the game running and a save loaded, example requests include "How are my ci
 | `cs2_check_import` | Check a model folder (FBX + textures) against the asset pipeline's naming and layout rules before importing |
 | `cs2_import_asset` / `cs2_import_status` | Import one prop or building in the open editor through the game's own import pipeline, optionally copying an existing asset's properties, as a background job; refuses to overwrite unless asked |
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | Read any building or prop in the open editor; change and save your own ones: households, XP, zone, resources, costs, or turn a building into a signature building (validated as a whole, with dry run) |
+| `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | List an asset's props and markers with their positions; add or remove them on your own assets, e.g. a `Pedestrian Spawn Location` at the entrance (with dry run) |
 | `cs2_build_road` | Any network segment: straight / curved via `cx,cz` / elevated via `e1,e2` (bridges, ramps) |
 | `cs2_upgrade_road` | Road upgrades: grass/trees/wide sidewalk/sound barrier/parking/lighting/median |
 | `cs2_set_junction_control` | Set a junction to traffic lights, no lights, an all-way stop or the game default (the intersection tools' node upgrades) |
