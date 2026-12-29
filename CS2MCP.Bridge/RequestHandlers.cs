@@ -99,8 +99,6 @@ namespace CS2MCP
                     return StartAssetImport(request);
                 case "/editor/import/check":
                     return CheckAssetImport(request);
-                case "/editor/import/status":
-                    return AssetImportStatus();
                 case "/editor/asset":
                     return GetAssetProperties(request);
                 case "/editor/asset/subnets":
@@ -117,8 +115,6 @@ namespace CS2MCP
                     return StartVisibilityChange(request);
                 case "/build/editor/upload/info":
                     return StartUploadInfo(request);
-                case "/editor/publish/status":
-                    return PublishStatus();
                 case "/editor/asset/subobjects":
                     return GetSubObjects(request);
                 case "/editor/asset/subobjects/set":

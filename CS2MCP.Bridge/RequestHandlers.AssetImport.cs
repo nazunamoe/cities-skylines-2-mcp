@@ -36,7 +36,8 @@ namespace CS2MCP
             public AssetFolderCheck Source;
             public string Mode;
             public bool Overwrite;
-            public string State = "running";
+            // Written last on the main thread and read first by the status request, so a finished job is complete.
+            public volatile string State = "running";
             public string Error;
             public string PrefabType;
             public readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -44,7 +45,7 @@ namespace CS2MCP
             public readonly List<string> Errors = new List<string>();
         }
 
-        private ImportJob m_ImportJob;
+        private volatile ImportJob m_ImportJob;
 
         private bool IsImporting => m_ImportJob != null && m_ImportJob.State == "running";
 
@@ -301,41 +302,74 @@ namespace CS2MCP
                 using (var reader = new StreamReader(stream, Encoding.UTF8))
                 {
                     stream.Seek(offset <= stream.Length ? offset : 0, SeekOrigin.Begin);
-                    AssetFolderCheck.ParseLog(reader.ReadToEnd(), job.Warnings, job.Errors);
+                    string log = reader.ReadToEnd();
+                    lock (job)
+                    {
+                        AssetFolderCheck.ParseLog(log, job.Warnings, job.Errors);
+                    }
                 }
             }
             catch (Exception e)
             {
-                job.Warnings.Add($"could not read {path}: {e.Message}");
+                lock (job)
+                {
+                    job.Warnings.Add($"could not read {path}: {e.Message}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Progress of long jobs. These block the main thread for up to minutes, so
+        /// this runs on the HTTP thread: it may read the job records only, never the game.
+        /// </summary>
+        public BridgeResponse AnswerOffMainThread(BridgeRequest request)
+        {
+            switch (request.Path)
+            {
+                case "/editor/import/status":
+                    return AssetImportStatus();
+                case "/editor/publish/status":
+                    return PublishStatus();
+                default:
+                    return null;
             }
         }
 
         private BridgeResponse AssetImportStatus()
         {
-            return m_ImportJob == null
+            ImportJob job = m_ImportJob;
+            return job == null
                 ? BridgeResponse.Json(new { state = "none", note = "no import since the game started" })
-                : BridgeResponse.Json(DescribeImport(m_ImportJob));
+                : BridgeResponse.Json(DescribeImport(job));
         }
 
         private static object DescribeImport(ImportJob job)
         {
-            bool completed = job.State == "completed";
+            string state = job.State;
+            bool completed = state == "completed";
+            string[] errors;
+            string[] warnings;
+            lock (job)
+            {
+                errors = job.Errors.ToArray();
+                warnings = job.Warnings.ToArray();
+            }
             return new
             {
                 id = job.Id,
-                state = job.State,
+                state,
                 assetName = job.Source.AssetName,
                 folder = job.Source.Folder,
                 root = job.Source.Root,
                 mode = job.Mode,
                 overwrote = job.Overwrite,
                 seconds = Math.Round(job.Clock.Elapsed.TotalSeconds, 1),
-                progress = job.State == "running" ? ReadImportProgress() : null,
+                progress = state == "running" ? ReadImportProgress() : null,
                 prefab = completed ? job.Source.AssetName : null,
                 prefabType = job.PrefabType,
                 error = job.Error,
-                errors = job.Errors.ToArray(),
-                warnings = job.Warnings.ToArray(),
+                errors,
+                warnings,
                 note = completed
                     ? "place it with /build/editor/place and check it with a screenshot; errors can remain even when an asset was created"
                     : null,

@@ -68,7 +68,7 @@ namespace CS2MCP
                 port = parsed;
             }
 
-            m_Server = new HttpBridgeServer(port, m_Pending.Enqueue);
+            m_Server = new HttpBridgeServer(port, m_Pending.Enqueue, m_Handlers.AnswerOffMainThread);
             try
             {
                 m_Server.Start();

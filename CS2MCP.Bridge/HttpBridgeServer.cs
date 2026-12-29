@@ -26,12 +26,16 @@ namespace CS2MCP
         private readonly int m_Port;
         private readonly string m_Token;
         private readonly Action<BridgeRequest> m_EnqueueToMainThread;
+        private readonly Func<BridgeRequest, BridgeResponse> m_AnswerOffMainThread;
         private TcpListener m_Listener;
         private Thread m_AcceptThread;
         private volatile bool m_Running;
 
-        public HttpBridgeServer(int port, Action<BridgeRequest> enqueueToMainThread)
+        /// <param name="answerOffMainThread">Answers the few requests that must work while the game is busy; null for all others.</param>
+        public HttpBridgeServer(int port, Action<BridgeRequest> enqueueToMainThread,
+            Func<BridgeRequest, BridgeResponse> answerOffMainThread)
         {
+            m_AnswerOffMainThread = answerOffMainThread;
             m_Port = port;
             m_EnqueueToMainThread = enqueueToMainThread;
             string token = Environment.GetEnvironmentVariable(TokenEnvVar);
@@ -140,6 +144,12 @@ namespace CS2MCP
             if (IsMutatingPath(request.Path) && request.Method != "POST")
             {
                 return BridgeResponse.Error(405, request.Path + " changes game state and requires POST");
+            }
+
+            BridgeResponse status = m_AnswerOffMainThread(request);
+            if (status != null)
+            {
+                return status;
             }
 
             m_EnqueueToMainThread(request);

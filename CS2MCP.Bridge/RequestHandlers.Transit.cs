@@ -1209,6 +1209,11 @@ namespace CS2MCP
                 error = BridgeResponse.Error(409, "an asset import is running; poll /editor/import/status until it finishes");
                 return true;
             }
+            if (IsPublishing)
+            {
+                error = BridgeResponse.Error(409, "a package or upload is running; poll /editor/publish/status until it finishes");
+                return true;
+            }
             if (World.GetOrCreateSystemManaged<BridgeToolSystem>().IsBusy
                 || World.GetOrCreateSystemManaged<BridgeTransitToolSystem>().IsBusy
                 || World.GetOrCreateSystemManaged<BridgeRoadToolSystem>().IsBusy

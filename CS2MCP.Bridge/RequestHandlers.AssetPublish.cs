@@ -36,15 +36,16 @@ namespace CS2MCP
         {
             public int Id;
             public string Kind;
-            public string State = "running";
-            public string Step = "starting";
-            public string Error;
-            public object Result;
+            // Written last on the main thread and read first by the status request, so a finished job is complete.
+            public volatile string State = "running";
+            public volatile string Step = "starting";
+            public volatile string Error;
+            public volatile object Result;
             public string[] Prefabs;
             public readonly Stopwatch Clock = Stopwatch.StartNew();
         }
 
-        private PublishJob m_PublishJob;
+        private volatile PublishJob m_PublishJob;
 
         private bool IsPublishing => m_PublishJob != null && m_PublishJob.State == "running";
 
@@ -226,18 +227,20 @@ namespace CS2MCP
 
         private BridgeResponse PublishStatus()
         {
-            return m_PublishJob == null
+            PublishJob job = m_PublishJob;
+            return job == null
                 ? BridgeResponse.Json(new { state = "none", note = "no package or upload since the game started" })
-                : BridgeResponse.Json(DescribeJob(m_PublishJob));
+                : BridgeResponse.Json(DescribeJob(job));
         }
 
         private static object DescribeJob(PublishJob job)
         {
+            string state = job.State;
             return new
             {
                 id = job.Id,
                 kind = job.Kind,
-                state = job.State,
+                state,
                 step = job.Step,
                 prefabs = job.Prefabs,
                 seconds = Math.Round(job.Clock.Elapsed.TotalSeconds, 1),
