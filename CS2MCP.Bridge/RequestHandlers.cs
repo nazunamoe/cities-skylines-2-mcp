@@ -49,6 +49,10 @@ namespace CS2MCP
 
         public BridgeResponse Handle(BridgeRequest request)
         {
+            if (BlockedByPlaysetSwitch(request.Path))
+            {
+                return BridgeResponse.Error(409, "the game is still applying a playset switch; retry when /game/playsets reports applying=false");
+            }
             switch (request.Path)
             {
                 case "/state":
@@ -177,6 +181,10 @@ namespace CS2MCP
                     return ListMaps();
                 case "/game/mods":
                     return ListMods(request);
+                case "/game/playsets":
+                    return ListPlaysets(request);
+                case "/game/playsets/set":
+                    return ActivatePlayset(request);
                 case "/game/saves":
                     return ListGameSaves();
                 case "/game/themes":

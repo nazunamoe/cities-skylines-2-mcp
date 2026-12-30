@@ -89,14 +89,15 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 
 启动游戏并读取存档后，可以提出这样的请求："看看我的城市财政状况"、"在河边划一片住宅区"、"修一条路把工业区接上高速"。
 
-## 工具总览（111 个）
+## 工具总览（113 个）
 
 ### 状态与画面
 
 | 工具 | 说明 |
 |---|---|
 | `cs2_ping` | 桥存活、Mod 版本、游戏模式（读档中也能响应） |
-| `cs2_list_mods` | 已加载的代码 Mod（版本、状态、加载错误）以及当前 Paradox Mods 播放集中的 Mod；无法切换播放集 |
+| `cs2_list_mods` | 已加载的代码 Mod（版本、状态、加载错误）以及当前 Paradox Mods 播放集中的 Mod |
+| `cs2_list_playsets` / `cs2_activate_playset` | 列出 Paradox Mods 播放集、同步状态和未下载的 Mod 数 / 切换到其他播放集（仅限主菜单，切换后需重启游戏） |
 | `cs2_game_state` | 模式、城市名、暂停/速度、游戏内日期时间 |
 | `cs2_city_overview` | 人口、幸福度、健康度、资金、XP、日期 |
 | `cs2_screenshot` | 当前画面 PNG（帧末采集，默认缩至 1280 宽）；`clean=true` 时不含游戏界面 |

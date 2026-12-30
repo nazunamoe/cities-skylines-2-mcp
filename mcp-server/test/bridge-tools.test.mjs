@@ -204,6 +204,14 @@ test("editor placement, props, saves and clean screenshots reach the right route
   assert.equal(request.url.pathname, "/game/load");
   assert.equal(request.url.searchParams.get("saveId"), "abc");
 
+  request = await call("cs2_list_playsets", {});
+  assert.equal(request.method, "GET");
+  assert.equal(request.url.pathname, "/game/playsets");
+  request = await call("cs2_activate_playset", { playset: "Initial playset (Copy)" });
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/game/playsets/set");
+  assert.equal(request.url.searchParams.get("playset"), "Initial playset (Copy)");
+
   request = await call("cs2_quit_game", {});
   assert.equal(request.method, "POST");
   assert.equal(request.url.pathname, "/game/quit");

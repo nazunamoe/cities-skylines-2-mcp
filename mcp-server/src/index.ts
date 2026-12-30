@@ -1608,9 +1608,40 @@ registerJsonTool(
   "List mods",
   "Code mods the game has loaded (with version, load errors and whether each is local) and all mods in the active " +
     "Paradox Mods playset. Works in the main menu, a city and the editor. Use before testing assets to check that " +
-    "the intended test playset is active; it cannot switch playsets. restartRequired=true means recent mod changes " +
+    "the intended test playset is active; switch with cs2_activate_playset. restartRequired=true means recent mod changes " +
     "need a game restart.",
   "/game/mods",
+);
+
+registerJsonTool(
+  "cs2_list_playsets",
+  "List playsets",
+  "The player's Paradox Mods playsets with id, name and number of mods, and which one is active; whether the game is still applying a switch, whether Paradox Mods is " +
+    "syncing, and how many enabled mods of the active playset are not downloaded yet (null = unknown).",
+  "/game/playsets",
+);
+
+server.registerTool(
+  "cs2_activate_playset",
+  {
+    title: "Switch the playset",
+    description:
+      "Make another of the player's Paradox Mods playsets active. Only in the main menu, and only on the player's request: the " +
+      "choice stays for later sessions, so note the previous playset in the result and offer to switch back. Then poll " +
+      "cs2_list_playsets until applying and syncing are false and notDownloaded is 0 (up to minutes for large playsets; quitting is refused before), and restart with cs2_quit_game and cs2_launch_game " +
+      "(mainMenu or editor) before opening a city: code mods of the old playset run until then. Opening a city without the mods " +
+      "and assets it uses, and saving it, can damage it. Mods missing on this computer are downloaded.",
+    inputSchema: {
+      playset: z.string().min(1).describe("Id or exact name from cs2_list_playsets"),
+    },
+  },
+  async ({ playset }) => {
+    try {
+      return jsonResult(await bridgeJson(`/game/playsets/set?${bridgeQueryString(new URLSearchParams({ playset }))}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
 );
 
 registerJsonTool("cs2_list_saves", "List saves", "List saved games with their ids.", "/game/saves");

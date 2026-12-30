@@ -10,7 +10,7 @@ const READ_ONLY = `
   ping game_state city_overview demand screenshot budget city_services labor statistics get_taxes policies
   service_budgets find_prefabs check_import import_status get_asset_properties get_asset_subobjects get_asset_paths get_asset_text plan_asset_path
   paradox_mods_info publish_status list_buildings list_zones list_roads get_camera terrain gridmap zoning
-  notifications inspect get_loan get_fees list_objects list_mods list_saves list_maps tiles_info list_districts
+  notifications inspect get_loan get_fees list_objects list_mods list_playsets list_saves list_maps tiles_info list_districts
   district_policies list_transit_stops production resources list_transit_lines list_map_tiles traffic vehicles
   road_graph prefab_info buildings_near line_policies line_vehicles popups wait_simulation grid_status
   district_detail tool_status
@@ -22,7 +22,7 @@ const CHANGES = `
   set_district_policy set_line_policy set_line_vehicles set_camera editor_time dismiss_popups set_popups
   place_building editor_place_asset build_road connect_road build_grid cancel_grid upgrade_road
   set_junction_control place_roadside place_shoreline create_district rename_district place_transit_stop
-  create_transit_line create_route build_asset_package launch_game
+  create_transit_line create_route build_asset_package launch_game activate_playset
 `;
 
 /** Removes or overwrites something, drops unsaved progress, or cannot simply be taken back. */
@@ -33,7 +33,7 @@ const DESTRUCTIVE = `
 `;
 
 /** Talks to Paradox Mods, not only to the game on this computer. */
-const ONLINE = "paradox_mods_info upload_assets set_mod_visibility";
+const ONLINE = "paradox_mods_info upload_assets set_mod_visibility activate_playset";
 
 const names = (list: string) => list.trim().split(/\s+/).map((name) => `cs2_${name}`);
 const online = new Set(names(ONLINE));
