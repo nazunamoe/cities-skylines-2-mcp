@@ -89,7 +89,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 
 啟動遊戲並載入存檔後，可以提出這類請求：「看看我的城市財政狀況」、「在河邊劃設一片住宅區」、「蓋一條路把工業區接上高速公路」。
 
-## 工具總覽（107 個）
+## 工具總覽（109 個）
 
 ### 狀態與畫面
 
@@ -162,6 +162,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | 讀取編輯器中任意建築或道具的屬性；可修改並儲存自製資產的戶數、XP、分區、資源、費用，或將建築轉為特色建築（整體驗證，支援試執行） |
 | `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | 列出資產包含的道具與標記及其位置；可在自製資產上新增或移除，例如入口處的 `Pedestrian Spawn Location`（支援試執行） |
 | `cs2_get_asset_paths` / `cs2_set_asset_path` | 列出資產自帶的網路；可在自製資產上新增或移除，例如從入口通往地塊臨路側的 `Invisible Pedestrian Path`（支援試執行） |
+| `cs2_get_asset_text` / `cs2_set_asset_text` | 讀取資產的顯示名稱與說明；可為自製資產依語言設定（支援試執行） |
 | `cs2_set_asset_icon` | 將圖片設為資產的選單圖示與特色建築的解鎖圖片 |
 | `cs2_build_asset_package` | 將一個或多個自製資產打包（.cok），不上傳 |
 | `cs2_paradox_mods_info` | 讀取自己的模組、可用標籤，以及指定模組的線上狀態與可見性（唯讀） |

@@ -6,8 +6,14 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 /** The built MCP server, connected to a stand-in for the game that records every request. */
 export async function openBridge(reply = () => ({ zoned: true })) {
   const requests = [];
-  const server = http.createServer((request, response) => {
+  const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
+    let body = "";
+    for await (const chunk of request.setEncoding("utf8")) body += chunk;
+    // Like the mod: long parameters come as a form.
+    if (request.headers["content-type"] === "application/x-www-form-urlencoded") {
+      for (const [key, value] of new URLSearchParams(body)) url.searchParams.set(key, value);
+    }
     requests.push({ method: request.method, url });
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify(reply(url)));

@@ -287,3 +287,17 @@ test("a new city needs a map and never discards an open one unasked", async (t) 
   assert.equal(url.searchParams.get("theme"), "European");
   assert.ok(!url.searchParams.has("discardUnsaved"));
 });
+
+test("asset texts keep their characters, also when too long for the request line", async (t) => {
+  const { client, requests } = await openBridge(t);
+  const set = (texts) => client.callTool({ name: "cs2_set_asset_text", arguments: { prefab: "Tower", texts } });
+  const short = { "ko-KR": { name: "전포 타워 & 111+" } };
+  const long = { "ko-KR": { description: "한국 아파트 = 100%\n".repeat(200) } };
+  await set(short);
+  await set(long);
+  assert.deepEqual(requests.map((r) => `${r.method} ${r.url.pathname}`), Array(2).fill("POST /editor/asset/text/set"));
+  assert.deepEqual(JSON.parse(requests[0].url.searchParams.get("texts")), short);
+  assert.deepEqual(JSON.parse(requests[1].url.searchParams.get("texts")), long);
+  assert.equal((await set({ "ko-KR": { name: "x".repeat(101) } })).isError, true);
+  assert.equal(requests.length, 2);
+});

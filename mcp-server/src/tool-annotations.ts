@@ -8,7 +8,7 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 /** Only reads. */
 const READ_ONLY = `
   ping game_state city_overview demand screenshot budget city_services labor statistics get_taxes policies
-  service_budgets find_prefabs check_import import_status get_asset_properties get_asset_subobjects get_asset_paths
+  service_budgets find_prefabs check_import import_status get_asset_properties get_asset_subobjects get_asset_paths get_asset_text
   paradox_mods_info publish_status list_buildings list_zones list_roads get_camera terrain gridmap zoning
   notifications inspect get_loan get_fees list_objects list_mods list_saves list_maps tiles_info list_districts
   district_policies list_transit_stops production resources list_transit_lines list_map_tiles traffic vehicles
@@ -29,7 +29,7 @@ const CHANGES = `
 const DESTRUCTIVE = `
   demolish zone_area replace_road replace_net specialized_area reshape_district delete_district
   delete_transit_line buy_map_tiles save_game new_game load_save quit_game import_asset set_asset_properties
-  set_asset_subobjects set_asset_path set_asset_icon upload_assets set_mod_visibility
+  set_asset_subobjects set_asset_path set_asset_text set_asset_icon upload_assets set_mod_visibility
 `;
 
 /** Talks to Paradox Mods, not only to the game on this computer. */

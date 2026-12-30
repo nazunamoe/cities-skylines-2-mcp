@@ -36,11 +36,17 @@ function isMutatingPath(path: string): boolean {
 }
 
 async function bridgeFetch(path: string, timeoutMs: number): Promise<Response> {
-  const route = path.split("?", 1)[0];
+  const [route, query = ""] = path.split("?", 2);
+  const mutating = isMutatingPath(route);
+  // The mod reads at most 16 KB of headers, and encoded text takes up to nine bytes per character.
+  const inBody = mutating && query.length > 4_000;
+  const headers: Record<string, string> = BRIDGE_TOKEN ? { "X-CS2MCP-Token": BRIDGE_TOKEN } : {};
+  if (inBody) headers["Content-Type"] = "application/x-www-form-urlencoded";
   try {
-    return await fetch(`${BRIDGE_URL}${path}`, {
-      method: isMutatingPath(route) ? "POST" : "GET",
-      headers: BRIDGE_TOKEN ? { "X-CS2MCP-Token": BRIDGE_TOKEN } : {},
+    return await fetch(`${BRIDGE_URL}${inBody ? route : path}`, {
+      method: mutating ? "POST" : "GET",
+      headers,
+      body: inBody ? query : undefined,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
@@ -743,6 +749,55 @@ server.registerTool(
     if (dryRun) params.set("dryRun", "true");
     try {
       return jsonResult(await bridgeJson(`/editor/asset/subnets/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_get_asset_text",
+  {
+    title: "Get an asset's name and description",
+    description:
+      "Read the name and description players see for a building or prop in the open editor, in the game's current language, and for " +
+      "the player's own assets in every language stored. Without a name the game shows an internal id.",
+    inputSchema: assetSchema,
+  },
+  async ({ prefab, assetId }) => {
+    const params = new URLSearchParams({ prefab });
+    if (assetId) params.set("assetId", assetId);
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/text?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+const assetTexts = z
+  .record(z.object({ name: z.string().max(100).optional(), description: z.string().max(4000).optional() }))
+  .describe("Per locale id, e.g. {\"en-US\": {\"name\": \"Tower\"}, \"ko-KR\": {\"name\": \"타워\"}}. An empty text removes it");
+
+server.registerTool(
+  "cs2_set_asset_text",
+  {
+    title: "Set an asset's name and description",
+    description:
+      "Set the name and description players see for one of the player's own assets, per language, and save them next to the asset; " +
+      "packages and uploads include them. Texts that are not given stay. Always give en-US: other languages fall back to it.",
+    inputSchema: {
+      ...assetSchema,
+      texts: assetTexts,
+      dryRun: z.boolean().optional().describe("Validate and show the result without saving"),
+    },
+  },
+  async ({ prefab, assetId, texts, dryRun }) => {
+    const params = new URLSearchParams({ prefab, texts: JSON.stringify(texts) });
+    if (assetId) params.set("assetId", assetId);
+    if (dryRun) params.set("dryRun", "true");
+    try {
+      return jsonResult(await bridgeJson(`/editor/asset/text/set?${bridgeQueryString(params)}`));
     } catch (err) {
       return errorResult(err);
     }

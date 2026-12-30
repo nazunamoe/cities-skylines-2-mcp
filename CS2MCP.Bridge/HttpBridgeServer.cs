@@ -272,6 +272,7 @@ namespace CS2MCP
             ParseUrl(requestLine[1], request);
 
             int contentLength = 0;
+            bool isForm = false;
             for (int i = 1; i < lines.Length; i++)
             {
                 int colon = lines[i].IndexOf(':');
@@ -284,6 +285,11 @@ namespace CS2MCP
                 if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
                 {
                     int.TryParse(value, out contentLength);
+                }
+                else if (name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Parameters too long for the request line, such as descriptions.
+                    isForm = value.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase);
                 }
                 else if (name.Equals("Host", StringComparison.OrdinalIgnoreCase))
                 {
@@ -317,6 +323,10 @@ namespace CS2MCP
                     read += n;
                 }
                 request.Body = Encoding.UTF8.GetString(body);
+                if (isForm)
+                {
+                    ParseQuery(request.Body, request);
+                }
             }
 
             return request;
@@ -331,7 +341,11 @@ namespace CS2MCP
                 return;
             }
             request.Path = rawUrl.Substring(0, questionMark);
-            string queryText = rawUrl.Substring(questionMark + 1);
+            ParseQuery(rawUrl.Substring(questionMark + 1), request);
+        }
+
+        private static void ParseQuery(string queryText, BridgeRequest request)
+        {
             foreach (string pair in queryText.Split('&'))
             {
                 if (pair.Length == 0)
