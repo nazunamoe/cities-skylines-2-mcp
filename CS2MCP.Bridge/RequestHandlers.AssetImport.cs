@@ -16,6 +16,7 @@ using Game.Settings;
 using Game.Tools;
 using Game.UI.Editor;
 using Unity.Entities;
+using Unity.IO.LowLevel.Unsafe;
 
 namespace CS2MCP
 {
@@ -186,6 +187,7 @@ namespace CS2MCP
                 preset = AssetImportPanel.Preset.ExistingPrefab;
                 template = existing;
                 mode = "update of the existing asset";
+                CloseModelFiles(existing);
             }
             else if (TryFindObjectPrefab(check.AssetName, out _) || TryFindPrefabByName(TreePrefabQuery, check.AssetName, out _, out _))
             {
@@ -211,6 +213,28 @@ namespace CS2MCP
             m_ImportJob = job;
             _ = RunAssetImport(job, preset, template, panel, panelImporting);
             return BridgeResponse.Json(DescribeImport(job));
+        }
+
+        /// <summary>
+        /// Once an asset is in view, Unity keeps its model files open and the import
+        /// cannot replace them: it would end as completed, with the old model.
+        /// </summary>
+        private static void CloseModelFiles(PrefabBase prefab)
+        {
+            if (!(prefab is ObjectGeometryPrefab owner) || owner.m_Meshes == null)
+            {
+                return;
+            }
+            foreach (RenderPrefab mesh in owner.m_Meshes.Select(info => info?.m_Mesh).OfType<RenderPrefab>())
+            {
+                RenderPrefab[] lods = mesh.TryGet(out LodProperties levels) && levels.m_LodMeshes != null
+                    ? levels.m_LodMeshes : Array.Empty<RenderPrefab>();
+                foreach (RenderPrefab model in lods.Prepend(mesh).Where(r => r != null && r.hasGeometryAsset))
+                {
+                    GeometryAsset geometry = model.geometryAsset;
+                    AsyncReadManager.CloseCachedFileAsync(geometry.database.GetAsyncReadDescriptor(geometry.id).path).Complete();
+                }
+            }
         }
 
         private async Task RunAssetImport(ImportJob job, AssetImportPanel.Preset preset, PrefabBase template,

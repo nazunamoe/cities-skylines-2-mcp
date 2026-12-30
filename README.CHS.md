@@ -89,7 +89,7 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 
 启动游戏并读取存档后，可以提出这样的请求："看看我的城市财政状况"、"在河边划一片住宅区"、"修一条路把工业区接上高速"。
 
-## 工具总览（109 个）
+## 工具总览（111 个）
 
 ### 状态与画面
 
@@ -167,7 +167,9 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | 读取编辑器中任意建筑或道具的属性；可修改并保存自制资产的户数、XP、区划、资源、费用，或将建筑转为标志性建筑（整体校验，支持试运行） |
 | `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | 列出资产包含的道具与标记及其位置；可在自制资产上添加或移除，例如入口处的 `Pedestrian Spawn Location`（支持试运行） |
 | `cs2_get_asset_paths` / `cs2_set_asset_path` | 列出资产自带的网络；可在自制资产上添加或移除，例如从入口通往地块临路一侧的 `Invisible Pedestrian Path`（支持试运行） |
+| `cs2_plan_asset_path` | 寻找从入口到地块边缘且避开底层墙体的路线，并附小地图；不作任何更改 |
 | `cs2_get_asset_text` / `cs2_set_asset_text` | 读取资产的显示名称与说明；可为自制资产按语言设置（支持试运行） |
+| `cs2_deploy_asset` | 一次完成以上操作：导入或更新建筑文件夹，然后设置地块大小、按类型的属性（公寓、混合、商业、办公）、名称、图标、生成点和路径（支持试运行） |
 | `cs2_set_asset_icon` | 将图片设为资产的菜单图标和标志性建筑的解锁图片 |
 | `cs2_build_asset_package` | 将一个或多个自制资产打包（.cok），不上传 |
 | `cs2_paradox_mods_info` | 读取自己的 Mod、可用标签，以及指定 Mod 的在线状态与可见性（只读） |

@@ -105,6 +105,8 @@ namespace CS2MCP
                     return GetSubNets(request);
                 case "/editor/asset/subnets/set":
                     return SetSubNets(request);
+                case "/editor/asset/path/plan":
+                    return PlanAssetPath(request);
                 case "/editor/asset/text":
                     return GetAssetText(request);
                 case "/editor/asset/text/set":

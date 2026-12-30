@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { deployAsset, KINDS } from "./asset-deploy.js";
 import { isLocalBridge, launchGame } from "./game-process.js";
 import { waitForSimulation } from "./simulation-wait.js";
 import { annotationsFor } from "./tool-annotations.js";
@@ -71,6 +72,16 @@ async function bridgeJson(path: string, timeoutMs = 12_000): Promise<unknown> {
     throw new BridgeError(String(message));
   }
   return payload;
+}
+
+/** Calls a route with plain values; objects are sent as JSON, undefined and false are left out. */
+function bridgeCall(route: string, args: Record<string, unknown>): Promise<unknown> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined || value === false) continue;
+    params.set(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+  }
+  return bridgeJson(`${route}?${bridgeQueryString(params)}`);
 }
 
 function jsonResult(payload: unknown) {
@@ -798,6 +809,78 @@ server.registerTool(
     if (dryRun) params.set("dryRun", "true");
     try {
       return jsonResult(await bridgeJson(`/editor/asset/text/set?${bridgeQueryString(params)}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+const entranceSchema = {
+  x: z.number().describe("Just outside the door, meters from the asset's origin; seen from the front (road side), +x is to the left"),
+  z: z.number().describe("Just outside the door, +z = front (road side)"),
+  facing: z.number().optional().describe("Degrees in which the door faces out: 0 = front, 90 = +x, 180 = back"),
+  edge: z
+    .enum(["front", "back", "left", "right", "nearest"])
+    .optional()
+    .describe("Edge of the lot to lead to; default front, the only one sure to have a road"),
+};
+
+server.registerTool(
+  "cs2_plan_asset_path",
+  {
+    title: "Plan a walkway around an asset",
+    description:
+      "Find a way from a building's entrance to the edge of its lot that keeps clear of the walls of its ground floor, read from the " +
+      "model in the open editor. Changes nothing: returns points for cs2_set_asset_path and a map of the ground floor. If the " +
+      "entrance is inside a wall, the error shows that map too. Fences and other sub-objects are not considered.",
+    inputSchema: {
+      ...assetSchema,
+      ...entranceSchema,
+      lotWidth: z.number().int().min(1).max(60).optional().describe("Cells of 8 m; default: the asset's lot"),
+      lotDepth: z.number().int().min(1).max(60).optional().describe("Cells of 8 m; default: the asset's lot"),
+    },
+  },
+  async (args) => {
+    try {
+      return jsonResult(await bridgeCall("/editor/asset/path/plan", args));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_deploy_asset",
+  {
+    title: "Import and set up a building in one go",
+    description:
+      "Bring an exported building folder into the open editor and finish it: import (or update, if this folder was imported before), " +
+      "lot size, settings for its kind as a signature building, name and description, menu icon, and a pedestrian spawn point at the " +
+      "entrance with an invisible path around the walls to the road. Can be repeated: it replaces what it set before, including every " +
+      "'Pedestrian Spawn Location' and 'Invisible Pedestrian Path' of the asset. Use dryRun first. Stops at the first error and says " +
+      "which steps are done. Does not publish anything. Only 'apartment' was tried with real assets so far; check the others' results.",
+    inputSchema: {
+      ...importFolderSchema,
+      kind: z.enum(Object.keys(KINDS) as [string, ...string[]]).describe(
+        "Preset. Needs in properties: " + Object.entries(KINDS).map(([name, k]) => `${name}: ${k.requires.join(" and ")}`).join("; ")),
+      lot: z
+        .object({ width: z.number().int().min(1).max(60), depth: z.number().int().min(1).max(60) })
+        .describe("Lot size in cells of 8 m"),
+      properties: z
+        .record(z.unknown())
+        .optional()
+        .describe('Names as in cs2_set_asset_properties; they win over the preset, e.g. {"households": 109}'),
+      entrance: z.object(entranceSchema).optional().describe("Leave out to keep the asset's spawn points and paths as they are"),
+      icon: z.string().optional().describe("Absolute path of a PNG for the menu"),
+      texts: assetTexts.optional(),
+      skipImport: z.boolean().optional().describe("Only set up the asset that was imported from this folder before"),
+      dryRun: z.boolean().optional().describe("Validate without changing anything; a new asset can only be checked up to its import"),
+      waitSeconds: z.number().int().min(5).max(600).optional().describe("How long to wait for the import, default 45"),
+    },
+  },
+  async (args) => {
+    try {
+      return jsonResult(await deployAsset(args, bridgeCall));
     } catch (err) {
       return errorResult(err);
     }

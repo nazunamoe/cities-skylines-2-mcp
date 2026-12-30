@@ -89,7 +89,7 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 
 게임을 실행하고 세이브를 불러온 상태에서 "우리 도시의 재정 상태는 어때?", "강가에 주거 구역을 지정해 줘", "공업 지역과 고속도로를 잇는 도로를 지어 줘"와 같이 요청할 수 있습니다.
 
-## 도구 목록(109개)
+## 도구 목록(111개)
 
 ### 상태 및 화면
 
@@ -170,7 +170,9 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | 에디터에서 모든 건물과 소품의 속성 조회. 직접 만든 에셋은 세대수, XP, 구역, 자원, 비용을 바꾸거나 시그니처 건물로 전환해 저장(전체 검증, 드라이 런 지원) |
 | `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | 에셋에 포함된 소품과 마커의 위치 조회. 직접 만든 에셋에는 추가/삭제 가능(예: 입구의 `Pedestrian Spawn Location`, 드라이 런 지원) |
 | `cs2_get_asset_paths` / `cs2_set_asset_path` | 에셋에 포함된 네트워크 조회. 직접 만든 에셋에는 추가/삭제 가능(예: 입구에서 부지의 도로 쪽까지 잇는 `Invisible Pedestrian Path`, 드라이 런 지원) |
+| `cs2_plan_asset_path` | 입구에서 부지 가장자리까지 1층 벽을 피해 가는 길을 찾아 작은 지도와 함께 표시. 아무것도 변경하지 않음 |
 | `cs2_get_asset_text` / `cs2_set_asset_text` | 에셋의 표시 이름과 설명 조회. 직접 만든 에셋에는 언어별로 설정 가능(드라이 런 지원) |
+| `cs2_deploy_asset` | 위 작업을 한 번에 처리: 건물 폴더를 가져오거나 갱신한 뒤 부지 크기, 종류별 설정(아파트, 주상복합, 상업, 오피스), 이름, 아이콘, 스폰 지점, 경로까지 설정(드라이 런 지원) |
 | `cs2_set_asset_icon` | 이미지를 에셋의 메뉴 아이콘과 시그니처 해금 그림으로 설정 |
 | `cs2_build_asset_package` | 직접 만든 에셋을 하나 이상 묶어 업로드 없이 패키지(.cok)로 만들기 |
 | `cs2_paradox_mods_info` | 내 모드 목록, 사용할 수 있는 태그, 특정 모드의 온라인 상태와 공개 범위 조회(읽기 전용) |

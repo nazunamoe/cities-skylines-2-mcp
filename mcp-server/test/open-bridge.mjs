@@ -15,8 +15,9 @@ export async function openBridge(reply = () => ({ zoned: true })) {
       for (const [key, value] of new URLSearchParams(body)) url.searchParams.set(key, value);
     }
     requests.push({ method: request.method, url });
-    response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify(reply(url)));
+    const answer = reply(url);
+    response.writeHead(answer.error ? 400 : 200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(answer));
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);

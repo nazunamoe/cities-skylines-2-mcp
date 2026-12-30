@@ -89,7 +89,7 @@ MCP サーバーは [dotenv](https://github.com/motdotla/dotenv) を使って `m
 
 ゲームを起動してセーブデータを読み込むと、「都市の財政状況を教えて」「川沿いに住宅区画を設定して」「工業地域と高速道路をつなぐ道路を建設して」といった依頼ができます。
 
-## ツール一覧（109 個）
+## ツール一覧（111 個）
 
 ### 状態と表示
 
@@ -162,7 +162,9 @@ MCP サーバーは [dotenv](https://github.com/motdotla/dotenv) を使って `m
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | エディターで任意の建物や小物のプロパティを取得。自作アセットは世帯数、XP、区画、資源、費用の変更や、シグネチャー建築物への変換を行って保存できます（全体を検証、ドライラン対応） |
 | `cs2_get_asset_subobjects` / `cs2_set_asset_subobjects` | アセットに含まれる小物とマーカーの位置を一覧表示。自作アセットでは追加・削除も可能（例：入口の `Pedestrian Spawn Location`、ドライラン対応） |
 | `cs2_get_asset_paths` / `cs2_set_asset_path` | アセットに含まれるネットワークを一覧表示。自作アセットでは追加・削除も可能（例：入口から敷地の道路側までの `Invisible Pedestrian Path`、ドライラン対応） |
+| `cs2_plan_asset_path` | 入口から敷地の端まで 1 階の壁を避ける経路を探し、小さな地図とともに表示。何も変更しません |
 | `cs2_get_asset_text` / `cs2_set_asset_text` | アセットの表示名と説明を取得。自作アセットでは言語ごとに設定可能（ドライラン対応） |
+| `cs2_deploy_asset` | 上記を一括実行：建物フォルダーをインポートまたは更新し、敷地サイズ、種類別の設定（アパート、複合、商業、オフィス）、名前、アイコン、スポーン地点、経路まで設定（ドライラン対応） |
 | `cs2_set_asset_icon` | 画像をアセットのメニューアイコンとシグネチャー解除時の画像に設定 |
 | `cs2_build_asset_package` | 自作アセットを 1 つ以上まとめ、アップロードせずにパッケージ（.cok）を作成 |
 | `cs2_paradox_mods_info` | 自分の Mod、使用できるタグ、指定した Mod のオンライン状態と公開範囲を取得（読み取り専用） |
