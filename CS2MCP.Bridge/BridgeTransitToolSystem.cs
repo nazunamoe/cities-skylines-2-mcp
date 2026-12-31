@@ -364,7 +364,7 @@ namespace CS2MCP
             string prefabName = null;
             if (EntityManager.HasComponent<PrefabRef>(stop))
             {
-                PrefabBase prefab = m_PrefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(stop).m_Prefab);
+                PrefabBase prefab = m_PrefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(stop).m_Prefab);
                 prefabName = prefab != null ? prefab.name : null;
             }
             return BridgeResponse.Json(new

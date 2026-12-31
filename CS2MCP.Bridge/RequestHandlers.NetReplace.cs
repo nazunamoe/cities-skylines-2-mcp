@@ -105,7 +105,7 @@ namespace CS2MCP
                 else
                 {
                     Entity currentPrefab = EntityManager.GetComponentData<PrefabRef>(edge).m_Prefab;
-                    PrefabBase current = prefabSystem.GetPrefab<PrefabBase>(currentPrefab);
+                    PrefabBase current = prefabSystem.PrefabOrNull<PrefabBase>(currentPrefab);
                     currentName = current != null ? current.name : null;
                     if (!EntityManager.HasComponent<NetData>(currentPrefab))
                     {

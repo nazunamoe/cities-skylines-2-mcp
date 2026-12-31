@@ -72,7 +72,7 @@ namespace CS2MCP
             string prefabName = null;
             if (EntityManager.HasComponent<PrefabRef>(district))
             {
-                prefabName = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(district).m_Prefab)?.name;
+                prefabName = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(district).m_Prefab)?.name;
             }
             var activePolicies = new List<object>();
             if (EntityManager.HasBuffer<Game.Policies.Policy>(district))
@@ -238,7 +238,7 @@ namespace CS2MCP
                 return error ?? BridgeResponse.Error(409, "another area operation is in progress, retry shortly");
             }
             Entity areaPrefab = EntityManager.GetComponentData<PrefabRef>(district).m_Prefab;
-            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(areaPrefab);
+            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().PrefabOrNull<PrefabBase>(areaPrefab);
 
             // The area tool completes this proxy with extractor wording; re-word it for districts.
             var proxy = new BridgeRequest { Method = "GET", Path = "/build/district/reshape" };

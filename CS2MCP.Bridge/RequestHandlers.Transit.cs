@@ -345,7 +345,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab == null)
                     {
                         continue;
@@ -954,7 +954,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase candidate = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase candidate = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (candidate != null)
                     {
                         candidates.Add(new KeyValuePair<Entity, PrefabBase>(entity, candidate));
@@ -1020,7 +1020,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase candidate = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase candidate = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (candidate != null)
                     {
                         candidates.Add(new KeyValuePair<Entity, PrefabBase>(entity, candidate));
@@ -1275,7 +1275,7 @@ namespace CS2MCP
             {
                 return null;
             }
-            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
+            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
             return prefab != null ? prefab.name : null;
         }
 

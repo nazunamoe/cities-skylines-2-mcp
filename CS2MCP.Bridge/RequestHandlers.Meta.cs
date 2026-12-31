@@ -310,7 +310,7 @@ namespace CS2MCP
                     return BridgeResponse.Error(500, "no district prefab found");
                 }
                 prefabEntity = prefabs[0];
-                prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(prefabEntity);
+                prefab = World.GetOrCreateSystemManaged<PrefabSystem>().PrefabOrNull<PrefabBase>(prefabEntity);
             }
 
             if (TransitToolsBusy(out error))

@@ -27,7 +27,7 @@ namespace CS2MCP
             {
                 if (!index.TryGetValue(prefabEntity, out int i))
                 {
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(prefabEntity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(prefabEntity);
                     i = names.Count;
                     index[prefabEntity] = i;
                     names.Add(prefab != null ? prefab.name : "<unknown>");

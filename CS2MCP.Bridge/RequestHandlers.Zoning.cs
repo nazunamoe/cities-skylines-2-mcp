@@ -77,7 +77,7 @@ namespace CS2MCP
             {
                 foreach (Entity entity in entities)
                 {
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab == null)
                     {
                         continue;
@@ -110,7 +110,7 @@ namespace CS2MCP
             {
                 foreach (Entity e in zones)
                 {
-                    PrefabBase p = prefabSystem.GetPrefab<PrefabBase>(e);
+                    PrefabBase p = prefabSystem.PrefabOrNull<PrefabBase>(e);
                     if (p != null)
                     {
                         entity = e;

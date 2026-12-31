@@ -230,7 +230,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
                     string name = prefab != null ? prefab.name : "<unknown>";
                     if (!string.IsNullOrEmpty(search) && name.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
                     {

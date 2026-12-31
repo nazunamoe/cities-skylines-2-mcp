@@ -249,7 +249,7 @@ namespace CS2MCP
             {
                 return null;
             }
-            PrefabBase prefabBase = prefabSystem.GetPrefab<PrefabBase>(prefab);
+            PrefabBase prefabBase = prefabSystem.PrefabOrNull<PrefabBase>(prefab);
             return prefabBase != null ? prefabBase.name : $"{prefab.Index}:{prefab.Version}";
         }
     }

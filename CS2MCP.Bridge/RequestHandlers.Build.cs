@@ -168,7 +168,7 @@ namespace CS2MCP
                         continue;
                     }
                     PrefabRef prefabRef = EntityManager.GetComponentData<PrefabRef>(entity);
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(prefabRef.m_Prefab);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(prefabRef.m_Prefab);
                     string name = prefab != null ? prefab.name : "<unknown>";
                     if (!string.IsNullOrEmpty(search)
                         && name.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
@@ -241,7 +241,7 @@ namespace CS2MCP
             {
                 foreach (Entity entity in entities)
                 {
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab == null)
                     {
                         continue;
@@ -459,7 +459,7 @@ namespace CS2MCP
             string prefabName = null;
             if (EntityManager.HasComponent<PrefabRef>(entity))
             {
-                PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
+                PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
                 prefabName = prefab != null ? prefab.name : null;
             }
 
@@ -493,7 +493,7 @@ namespace CS2MCP
                 foreach (Entity entity in entities)
                 {
                     PrefabRef prefabRef = EntityManager.GetComponentData<PrefabRef>(entity);
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(prefabRef.m_Prefab);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(prefabRef.m_Prefab);
                     string name = prefab != null ? prefab.name : "<unknown>";
                     if (!string.IsNullOrEmpty(search)
                         && name.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
@@ -568,7 +568,7 @@ namespace CS2MCP
             string prefabName = null;
             if (EntityManager.HasComponent<PrefabRef>(entity))
             {
-                PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
+                PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
                 prefabName = prefab != null ? prefab.name : null;
             }
 
@@ -598,7 +598,7 @@ namespace CS2MCP
             {
                 foreach (Entity entity in entities)
                 {
-                    PrefabBase candidate = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase candidate = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (candidate != null && string.Equals(candidate.name, name, StringComparison.OrdinalIgnoreCase))
                     {
                         prefabEntity = entity;

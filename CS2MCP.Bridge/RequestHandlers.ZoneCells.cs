@@ -28,7 +28,7 @@ namespace CS2MCP
             {
                 foreach (Entity entity in zonePrefabs)
                 {
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab != null)
                     {
                         zoneNames[EntityManager.GetComponentData<ZoneData>(entity).m_ZoneType.m_Index] = prefab.name;

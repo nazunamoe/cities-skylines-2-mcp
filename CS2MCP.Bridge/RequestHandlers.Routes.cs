@@ -155,7 +155,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase candidate = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase candidate = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (candidate != null)
                     {
                         candidates.Add(new KeyValuePair<Entity, PrefabBase>(entity, candidate));

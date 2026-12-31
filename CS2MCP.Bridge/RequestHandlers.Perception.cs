@@ -282,7 +282,7 @@ namespace CS2MCP
             {
                 foreach (Entity entity in zonePrefabs)
                 {
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab != null)
                     {
                         zoneNames[EntityManager.GetComponentData<ZoneData>(entity).m_ZoneType.m_Index] = prefab.name;
@@ -377,7 +377,7 @@ namespace CS2MCP
                 foreach (Entity iconEntity in icons)
                 {
                     Icon icon = EntityManager.GetComponentData<Icon>(iconEntity);
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(iconEntity).m_Prefab);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(iconEntity).m_Prefab);
                     string type = prefab != null ? prefab.name : "<unknown>";
                     total++;
                     counts[type] = counts.TryGetValue(type, out int c) ? c + 1 : 1;
@@ -390,7 +390,7 @@ namespace CS2MCP
                             string ownerPrefab = null;
                             if (EntityManager.HasComponent<PrefabRef>(owner))
                             {
-                                PrefabBase op = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(owner).m_Prefab);
+                                PrefabBase op = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(owner).m_Prefab);
                                 ownerPrefab = op != null ? op.name : null;
                             }
                             target = new { index = owner.Index, version = owner.Version, prefab = ownerPrefab };
@@ -440,7 +440,7 @@ namespace CS2MCP
 
             if (EntityManager.HasComponent<PrefabRef>(entity))
             {
-                PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
+                PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab);
                 result["prefab"] = prefab != null ? prefab.name : null;
             }
             if (EntityManager.HasComponent<Game.Objects.Transform>(entity))
@@ -468,7 +468,7 @@ namespace CS2MCP
                     string renterPrefab = null;
                     if (EntityManager.HasComponent<PrefabRef>(renter))
                     {
-                        PrefabBase rp = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(renter).m_Prefab);
+                        PrefabBase rp = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(renter).m_Prefab);
                         renterPrefab = rp != null ? rp.name : null;
                     }
                     int citizens = EntityManager.HasBuffer<Game.Citizens.HouseholdCitizen>(renter)

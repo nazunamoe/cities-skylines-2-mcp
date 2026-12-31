@@ -60,7 +60,7 @@ namespace CS2MCP
         private BridgeResponse BuildPlacementResponse()
         {
             PrefabSystem prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
-            PrefabBase attachment = m_PlaceAttachment != Entity.Null ? prefabSystem.GetPrefab<PrefabBase>(m_PlaceAttachment) : null;
+            PrefabBase attachment = m_PlaceAttachment != Entity.Null ? prefabSystem.PrefabOrNull<PrefabBase>(m_PlaceAttachment) : null;
             return BridgeResponse.Json(new
             {
                 placed = true,

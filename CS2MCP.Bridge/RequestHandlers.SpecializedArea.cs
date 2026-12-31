@@ -125,7 +125,7 @@ namespace CS2MCP
                     {
                         continue;
                     }
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(entity);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(entity);
                     if (prefab == null)
                     {
                         continue;
@@ -144,7 +144,7 @@ namespace CS2MCP
                         for (int i = 0; i < subAreas.Length; i++)
                         {
                             Entity areaPrefab = subAreas[i].m_Prefab;
-                            PrefabBase areaPrefabBase = prefabSystem.GetPrefab<PrefabBase>(areaPrefab);
+                            PrefabBase areaPrefabBase = prefabSystem.PrefabOrNull<PrefabBase>(areaPrefab);
                             if (areaPrefabBase != null)
                             {
                                 info.AreaPrefabs.Add(areaPrefabBase.name);
@@ -213,7 +213,7 @@ namespace CS2MCP
                 foreach (Entity entity in entities)
                 {
                     Entity areaPrefab = EntityManager.GetComponentData<PrefabRef>(entity).m_Prefab;
-                    PrefabBase prefab = prefabSystem.GetPrefab<PrefabBase>(areaPrefab);
+                    PrefabBase prefab = prefabSystem.PrefabOrNull<PrefabBase>(areaPrefab);
                     Geometry geometry = EntityManager.GetComponentData<Geometry>(entity);
                     Extractor extractor = EntityManager.GetComponentData<Extractor>(entity);
                     string feature = EntityManager.HasComponent<ExtractorAreaData>(areaPrefab)
@@ -226,7 +226,7 @@ namespace CS2MCP
                         string ownerPrefab = null;
                         if (EntityManager.HasComponent<PrefabRef>(ownerEntity))
                         {
-                            PrefabBase op = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(ownerEntity).m_Prefab);
+                            PrefabBase op = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(ownerEntity).m_Prefab);
                             ownerPrefab = op != null ? op.name : null;
                         }
                         object ownerPosition = null;
@@ -238,7 +238,7 @@ namespace CS2MCP
                         object extractorBuilding = null;
                         if (attachedByParent.TryGetValue(ownerEntity, out Entity attachedBuilding))
                         {
-                            PrefabBase ab = prefabSystem.GetPrefab<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(attachedBuilding).m_Prefab);
+                            PrefabBase ab = prefabSystem.PrefabOrNull<PrefabBase>(EntityManager.GetComponentData<PrefabRef>(attachedBuilding).m_Prefab);
                             extractorBuilding = new
                             {
                                 index = attachedBuilding.Index,
@@ -389,7 +389,7 @@ namespace CS2MCP
 
             FindAttachmentBuilding(prefabEntity, buildingData, out Entity attachment, out float3 attachmentOffset);
             PrefabSystem prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
-            string attachmentName = attachment != Entity.Null ? prefabSystem.GetPrefab<PrefabBase>(attachment)?.name : null;
+            string attachmentName = attachment != Entity.Null ? prefabSystem.PrefabOrNull<PrefabBase>(attachment)?.name : null;
             if (attachment == Entity.Null)
             {
                 return BridgeResponse.Error(409, $"no level-1 extractor building of {placeholder.Name}'s zone fits its lot; nothing placed");
@@ -413,7 +413,7 @@ namespace CS2MCP
                 return busy;
             }
             BridgeAreaToolSystem tool = World.GetOrCreateSystemManaged<BridgeAreaToolSystem>();
-            if (!tool.TryQueuePlacement(prefabEntity, prefabSystem.GetPrefab<PrefabBase>(prefabEntity), position, rotation,
+            if (!tool.TryQueuePlacement(prefabEntity, prefabSystem.PrefabOrNull<PrefabBase>(prefabEntity), position, rotation,
                 attachment, attachmentOffset, request))
             {
                 return BridgeResponse.Error(409, "another area operation is in progress, retry shortly");
@@ -598,7 +598,7 @@ namespace CS2MCP
                 nodes[i] = position;
             }
 
-            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().GetPrefab<PrefabBase>(areaPrefab);
+            PrefabBase prefab = World.GetOrCreateSystemManaged<PrefabSystem>().PrefabOrNull<PrefabBase>(areaPrefab);
             if (TransitToolsBusy(out BridgeResponse busy))
             {
                 return busy;
