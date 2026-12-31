@@ -4,16 +4,20 @@ import { isLocalBridge, launchGame } from "../dist/game-process.js";
 
 const FOLDER = "C:\\Steam Library\\steamapps\\common\\Cities Skylines II";
 
-function fakeHost({ platform = "win32", tasks = "INFO: No tasks are running", launcher = "", user = "0xf316e55", folder = FOLDER } = {}) {
+function fakeHost({ platform = "win32", tasks = "INFO: No tasks are running", launcher = "", user = "0xf316e55", folder = FOLDER, files = {} } = {}) {
   const started = [];
   return {
     started,
     platform,
     exec: async (file, args) => {
       if (file === "tasklist.exe") return args[1].includes("Launcher") ? launcher : tasks;
-      const value = args.at(-1) === "ActiveUser" ? user : folder;
+      const value = { ActiveUser: user, SteamPath: "c:/program files (x86)/steam" }[args.at(-1)] ?? (args.at(-1) === "ActiveUser" ? null : folder);
       if (value === null) throw new Error("exit code 1");
       return `\r\n${args[1]}\r\n    ${args.at(-1)}    REG_SZ    ${value}\r\n\r\n`;
+    },
+    readText: async (file) => {
+      if (!(file.toLowerCase() in files)) throw new Error("ENOENT");
+      return files[file.toLowerCase()];
     },
     start: async (...call) => void started.push(call),
   };
@@ -27,6 +31,18 @@ test("the game's exe starts without the launcher, with the option for each targe
       [`${FOLDER}\\Cities2.exe`, options, FOLDER, { SteamAppId: "949230", SteamGameId: "949230" }],
     ]);
   }
+});
+
+test("a game moved to another Steam library is found although the registry names the old folder", async () => {
+  const host = fakeHost({
+    files: {
+      "c:\\program files (x86)\\steam\\steamapps\\libraryfolders.vdf":
+        '"libraryfolders" { "0" { "path"\t\t"C:\\\\Program Files (x86)\\\\Steam" } "1" { "path"\t\t"E:\\\\Games" } }',
+      "e:\\games\\steamapps\\appmanifest_949230.acf": '"AppState" { "installdir"\t\t"Cities Skylines II" }',
+    },
+  });
+  await launchGame("editor", host);
+  assert.equal(host.started[0][0], "E:\\Games\\steamapps\\common\\Cities Skylines II\\Cities2.exe");
 });
 
 test("nothing starts when the game runs, the launcher is open, Steam is not signed in, the game is missing or the system is not Windows", async () => {

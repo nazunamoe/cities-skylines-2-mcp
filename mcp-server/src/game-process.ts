@@ -1,5 +1,6 @@
 /** Starts the game on this computer and checks whether it runs. */
 import { execFile, spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { win32 } from "node:path";
 import { promisify } from "node:util";
 
@@ -14,12 +15,14 @@ export type LaunchTarget = "editor" | "lastSave" | "mainMenu";
 export interface GameHost {
   platform: string;
   exec(file: string, args: string[]): Promise<string>;
+  readText(file: string): Promise<string>;
   start(file: string, args: string[], cwd: string, env: Record<string, string>): Promise<void>;
 }
 
 export const localHost: GameHost = {
   platform: process.platform,
   exec: async (file, args) => (await run(file, args, { windowsHide: true, timeout: 10_000 })).stdout,
+  readText: (file) => readFile(file, "utf8"),
   start: (file, args, cwd, env) =>
     new Promise((resolve, reject) => {
       const child = spawn(file, args, { detached: true, stdio: "ignore", cwd, env: { ...process.env, ...env } });
@@ -58,6 +61,24 @@ async function registryValue(host: GameHost, key: string, name: string): Promise
 }
 
 /**
+ * Asks Steam's own files first. The uninstall entry in the registry keeps the
+ * old folder after the player moved the game to another Steam library.
+ */
+async function gameFolder(host: GameHost): Promise<string | undefined> {
+  const text = (file: string) => host.readText(file).catch(() => "");
+  const steam = await registryValue(host, "HKCU\\Software\\Valve\\Steam", "SteamPath");
+  if (steam) {
+    const libraries = await text(win32.join(steam, "steamapps", "libraryfolders.vdf"));
+    for (const [, library] of libraries.matchAll(/"path"\s+"([^"]+)"/g)) {
+      const apps = win32.join(library.replaceAll("\\\\", "\\"), "steamapps");
+      const name = /"installdir"\s+"([^"]+)"/.exec(await text(win32.join(apps, `appmanifest_${STEAM_APP_ID}.acf`)))?.[1];
+      if (name) return win32.join(apps, "common", name);
+    }
+  }
+  return registryValue(host, `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App ${STEAM_APP_ID}`, "InstallLocation");
+}
+
+/**
  * False when the game was running already; then nothing is started.
  *
  * Runs the game's exe itself: a start through Steam opens the Paradox launcher,
@@ -78,7 +99,7 @@ export async function launchGame(target: LaunchTarget, host: GameHost = localHos
   if (!user || Number(user) === 0) {
     throw new Error("Steam is not running or nobody is signed in; start Steam first.");
   }
-  const folder = await registryValue(host, `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App ${STEAM_APP_ID}`, "InstallLocation");
+  const folder = await gameFolder(host);
   if (!folder) throw new Error("The Steam version of Cities: Skylines II was not found on this computer.");
   await host.start(win32.join(folder, GAME_EXE), launchArguments(target), folder, {
     SteamAppId: STEAM_APP_ID,
