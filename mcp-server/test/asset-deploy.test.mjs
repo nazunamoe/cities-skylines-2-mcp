@@ -25,7 +25,7 @@ function game(answers = {}) {
     run: (options) => deployAsset({ ...OPTIONS, ...options }, async (route, params) => {
       calls.push({ route, params });
       const reply = replies[route] ?? {};
-      return typeof reply === "function" ? reply() : reply;
+      return typeof reply === "function" ? reply(params) : reply;
     }, async (ms) => { clock += ms; }, () => clock),
     changed: () => calls.filter((c) => (c.route.endsWith("/set") || c.route.startsWith("/build/")) && !c.params.dryRun).map((c) => c.route),
     params: (route) => calls.find((c) => c.route === route)?.params,
@@ -63,8 +63,17 @@ test("a known building is updated and not converted again", async () => {
   assert.deepEqual(g.changed(), ["/editor/asset/set"]);
 });
 
+const straight = (params) => ({ ...PLAN, points: [{ x: params.x, z: params.z }, { x: params.x, z: 20 }] });
+
+test("two entrances that leave the lot at the same spot are refused before anything is set", async () => {
+  const g = game({ "/editor/asset/path/plan": straight });
+  const entrances = [{ x: 1, z: 2 }, { x: 1.5, z: 6 }];
+  await assert.rejects(g.run({ entrance: undefined, entrances }), /entrances 1 and 2 .* same spot/);
+  assert.equal(g.calls.some((c) => c.route === "/editor/asset/set"), false);
+});
+
 test("every entrance gets a spawn point and a path, and the old ones go only once", async () => {
-  const g = game();
+  const g = game({ "/editor/asset/path/plan": straight });
   const entrances = [{ x: 1, z: 2, facing: 180, edge: "nearest" }, { x: 5, z: 6 }, { x: 7, z: 8 }];
   await g.run({ entrance: undefined, entrances });
   assert.deepEqual(g.calls.filter((c) => c.route.endsWith("/path/plan")).map((c) => c.params.edge), ["nearest", undefined, undefined]);

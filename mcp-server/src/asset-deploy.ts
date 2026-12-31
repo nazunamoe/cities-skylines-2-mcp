@@ -147,6 +147,13 @@ export async function deployAsset(
     const plan = await step(nth("plan path", index), "/editor/asset/path/plan",
       { ...asset, ...entrance, lotWidth: lot.width, lotDepth: lot.depth },
       (r) => ({ length: r.length, edge: r.edge, wallClearance: r.wallClearance, points: r.points }));
+    // The game joins neither of two walkways that end on the same spot to the street.
+    const end = plan.points.at(-1);
+    const same = ways.findIndex((way) => Math.hypot(way.at(-1)!.x - end.x, way.at(-1)!.z - end.z) < 1);
+    if (same >= 0) {
+      throw new DeployError(`entrances ${same + 1} and ${index + 1} reach the edge of the lot at the same spot (${end.x}, ${end.z}), ` +
+        "and then neither joins the street; give one of them another edge (left, right, back) or leave it out");
+    }
     ways.push(plan.points);
     map = plan.map;
   }
