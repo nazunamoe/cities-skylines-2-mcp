@@ -208,6 +208,7 @@ namespace CS2MCP
                 || path == "/game/new"
                 || path == "/game/load"
                 || path == "/game/quit"
+                || path == "/game/playsets/add"
                 || path == "/city/taxes/resource"
                 || path == "/transit/routes/create"
                 || path == "/city/tiles/buy"

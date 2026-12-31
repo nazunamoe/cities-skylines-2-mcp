@@ -33,7 +33,7 @@ function isMutatingPath(path: string): boolean {
     path.startsWith("/build/") ||
     path.startsWith("/sim/") ||
     path.endsWith("/set") ||
-    ["/game/save", "/game/new", "/game/load", "/game/quit", "/ui/popups/dismiss", "/city/tiles/buy", "/city/taxes/resource", "/transit/routes/create", "/transit/stops/place", "/transit/lines/create", "/transit/lines/delete"].includes(path)
+    ["/game/save", "/game/new", "/game/load", "/game/quit", "/game/playsets/add", "/ui/popups/dismiss", "/city/tiles/buy", "/city/taxes/resource", "/transit/routes/create", "/transit/stops/place", "/transit/lines/create", "/transit/lines/delete"].includes(path)
   );
 }
 
@@ -1671,6 +1671,29 @@ server.registerTool(
   async ({ playset }) => {
     try {
       return jsonResult(await bridgeJson(`/game/playsets/set?${bridgeQueryString(new URLSearchParams({ playset }))}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_add_mods_to_playset",
+  {
+    title: "Add mods to a playset",
+    description:
+      "Subscribe one of the player's Paradox Mods playsets to mods by id, also the player's own unlisted ones. Only in the main menu, " +
+      "and only on the player's request: the change is synced to the player's account. It does not switch the playset. If the playset is " +
+      "active, poll cs2_list_playsets until syncing is false and notDownloaded is 0, then restart the game before opening a city.",
+    inputSchema: {
+      playset: z.string().min(1).describe("Id or exact name from cs2_list_playsets"),
+      modIds: z.array(z.string().regex(/^\d+$/)).min(1).max(50).describe("Paradox Mods ids"),
+    },
+  },
+  async ({ playset, modIds }) => {
+    try {
+      const params = new URLSearchParams({ playset, modIds: modIds.join(",") });
+      return jsonResult(await bridgeJson(`/game/playsets/add?${bridgeQueryString(params)}`));
     } catch (err) {
       return errorResult(err);
     }

@@ -89,7 +89,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 
 啟動遊戲並載入存檔後，可以提出這類請求：「看看我的城市財政狀況」、「在河邊劃設一片住宅區」、「蓋一條路把工業區接上高速公路」。
 
-## 工具總覽（114 個）
+## 工具總覽（115 個）
 
 ### 狀態與畫面
 
@@ -98,6 +98,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_ping` | 橋接模組是否運作、模組版本、遊戲模式（載入存檔時也會回應） |
 | `cs2_list_mods` | 已載入的程式碼模組（版本、狀態、載入錯誤）與目前 Paradox Mods 播放集中的模組 |
 | `cs2_list_playsets` / `cs2_activate_playset` | 列出 Paradox Mods 播放集、同步狀態與未下載的模組數／切換到其他播放集（僅限主選單，切換後需重新啟動遊戲） |
+| `cs2_add_mods_to_playset` | 依 ID 將模組加入播放集（僅限主選單） |
 | `cs2_game_state` | 模式、城市名稱、暫停／速度、遊戲內日期與時間 |
 | `cs2_city_overview` | 人口、幸福指數、健康度、資金、XP、日期 |
 | `cs2_screenshot` | 目前畫面的 PNG（於影格結束時擷取，預設寬度 1280 像素）；`clean=true` 時不含遊戲介面 |

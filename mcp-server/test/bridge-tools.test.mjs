@@ -211,6 +211,11 @@ test("editor placement, props, saves and clean screenshots reach the right route
   assert.equal(request.method, "POST");
   assert.equal(request.url.pathname, "/game/playsets/set");
   assert.equal(request.url.searchParams.get("playset"), "Initial playset (Copy)");
+  request = await call("cs2_add_mods_to_playset", { playset: "testing", modIds: ["1", "22"] });
+  assert.equal(request.method, "POST");
+  assert.equal(request.url.pathname, "/game/playsets/add");
+  assert.equal(request.url.searchParams.get("playset"), "testing");
+  assert.equal(request.url.searchParams.get("modIds"), "1,22");
 
   request = await call("cs2_quit_game", {});
   assert.equal(request.method, "POST");

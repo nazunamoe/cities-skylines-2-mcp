@@ -183,6 +183,8 @@ namespace CS2MCP
                     return ListMods(request);
                 case "/game/playsets":
                     return ListPlaysets(request);
+                case "/game/playsets/add":
+                    return AddModsToPlayset(request);
                 case "/game/playsets/set":
                     return ActivatePlayset(request);
                 case "/game/saves":

@@ -7,6 +7,8 @@ using Colossal.PSI.PdxSdk;
 using Game;
 using Game.SceneFlow;
 using PDX.SDK.Contracts;
+using PDX.SDK.Contracts.Enums;
+using PDX.SDK.Contracts.Results;
 using PDX.SDK.Contracts.Service.Mods.Models;
 using PDX.SDK.Contracts.Service.Mods.Results;
 
@@ -33,7 +35,7 @@ namespace CS2MCP
         private static bool BlockedByPlaysetSwitch(string path)
         {
             return PlaysetApplying
-                && (path == "/game/quit" || path == "/game/load" || path == "/game/new" || path == "/game/playsets/set");
+                && (path == "/game/quit" || path == "/game/load" || path == "/game/new" || path == "/game/playsets/set" || path == "/game/playsets/add");
         }
 
         private BridgeResponse ListPlaysets(BridgeRequest request)
@@ -50,6 +52,22 @@ namespace CS2MCP
 
         private BridgeResponse ActivatePlayset(BridgeRequest request)
         {
+            return ChangePlayset(request, SwitchPlayset);
+        }
+
+        private BridgeResponse AddModsToPlayset(BridgeRequest request)
+        {
+            request.Query.TryGetValue("modIds", out string text);
+            string[] modIds = (text ?? "").Split(',').Select(id => id.Trim()).Where(id => id.Length > 0).Distinct().ToArray();
+            if (modIds.Length == 0 || modIds.Any(id => !id.All(char.IsDigit)))
+            {
+                return BridgeResponse.Error(400, "missing or invalid 'modIds' (Paradox Mods ids, separated by commas)");
+            }
+            return ChangePlayset(request, (platform, wanted) => SubscribeMods(platform, wanted, modIds));
+        }
+
+        private BridgeResponse ChangePlayset(BridgeRequest request, Func<PdxSdkPlatform, string, Task<object>> change)
+        {
             if (!request.Query.TryGetValue("playset", out string wanted) || string.IsNullOrWhiteSpace(wanted))
             {
                 return BridgeResponse.Error(400, "missing 'playset' (id or exact name, see /game/playsets)");
@@ -58,7 +76,7 @@ namespace CS2MCP
             if (manager == null || manager.isGameLoading || manager.gameMode != GameMode.MainMenu)
             {
                 // Assets of the old playset are unloaded at once, also those an open city uses.
-                return BridgeResponse.Error(409, "playsets can only be switched in the main menu, with nothing loading");
+                return BridgeResponse.Error(409, "playsets can only be changed in the main menu, with nothing loading");
             }
             PdxSdkPlatform platform = ParadoxMods;
             if (platform == null)
@@ -69,14 +87,12 @@ namespace CS2MCP
             {
                 return BridgeResponse.Error(409, "Paradox Mods is still syncing; retry when /game/playsets reports syncing=false");
             }
-            _ = AnswerPlaysets(request, () => SwitchPlayset(platform, wanted));
+            _ = AnswerPlaysets(request, () => change(platform, wanted));
             return null;
         }
 
-        private static async Task<object> SwitchPlayset(PdxSdkPlatform platform, string wanted)
+        private static Playset FindPlayset(List<Playset> all, string wanted)
         {
-            IContext context = SdkContext(platform);
-            List<Playset> all = await ReadPlaysets(context).ConfigureAwait(false);
             List<Playset> matches = all.Where(p => p.Id == wanted).ToList();
             if (matches.Count == 0)
             {
@@ -88,10 +104,40 @@ namespace CS2MCP
                     ? $"no playset has the id or name '{wanted}'"
                     : $"{matches.Count} playsets are named '{wanted}'; pass the id");
             }
+            return matches[0];
+        }
+
+        private static async Task<object> SubscribeMods(PdxSdkPlatform platform, string wanted, string[] modIds)
+        {
+            IContext context = SdkContext(platform);
+            Playset playset = FindPlayset(await ReadPlaysets(context).ConfigureAwait(false), wanted);
+            IModManagementResult result = await context.Mods.Management.SubscribeBulk(modIds, playset.Id).ConfigureAwait(false);
+            if (((IPartialResult)result).Success != ResultStatus.Success)
+            {
+                throw new InvalidOperationException($"Paradox Mods did not add all mods: {((IPartialResult)result).Success}, {((IResult)result).Error}");
+            }
+            Mod.Log.Info($"added mods {string.Join(", ", modIds)} to playset '{playset.Name}'");
+            List<Playset> after = await ReadPlaysets(context).ConfigureAwait(false);
+            return new
+            {
+                before = Brief(playset),
+                after = Brief(after.FirstOrDefault(p => p.Id == playset.Id)),
+                modIds,
+                active = playset.Id == context.Mods.Playsets.GetActivePlaysetId(),
+                note = "mods that were in the playset already stay as they are; if it is active, poll /game/playsets until syncing=false and " +
+                       "notDownloaded=0, then restart the game before opening a city",
+            };
+        }
+
+        private static async Task<object> SwitchPlayset(PdxSdkPlatform platform, string wanted)
+        {
+            IContext context = SdkContext(platform);
+            List<Playset> all = await ReadPlaysets(context).ConfigureAwait(false);
+            Playset target = FindPlayset(all, wanted);
 
             string previousId = context.Mods.Playsets.GetActivePlaysetId();
             object previous = Brief(all.FirstOrDefault(p => p.Id == previousId));
-            if (matches[0].Id == previousId)
+            if (target.Id == previousId)
             {
                 return new { changed = false, active = previous };
             }
@@ -108,19 +154,19 @@ namespace CS2MCP
             };
             s_PlaysetApplyStart = DateTime.UtcNow;
             source.onAfterActivePlaysetOrModStatusChanged += applied;
-            IModResult result = await context.Mods.Playsets.ActivatePlayset(matches[0].Id).ConfigureAwait(false);
+            IModResult result = await context.Mods.Playsets.ActivatePlayset(target.Id).ConfigureAwait(false);
             if (!result.Success)
             {
                 source.onAfterActivePlaysetOrModStatusChanged -= applied;
                 s_PlaysetApplyStart = null;
                 throw new InvalidOperationException($"Paradox Mods refused the switch: {result.Error}");
             }
-            Mod.Log.Info($"activated playset '{matches[0].Name}', before: {previousId}");
+            Mod.Log.Info($"activated playset '{target.Name}', before: {previousId}");
             return new
             {
                 changed = true,
                 previous,
-                active = Brief(matches[0]),
+                active = Brief(target),
                 restartNeeded = true,
                 note = "poll /game/playsets until applying=false, syncing=false and notDownloaded=0, then restart the game before opening a city: " +
                        "code mods of the previous playset keep running until then",

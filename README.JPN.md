@@ -89,7 +89,7 @@ MCP サーバーは [dotenv](https://github.com/motdotla/dotenv) を使って `m
 
 ゲームを起動してセーブデータを読み込むと、「都市の財政状況を教えて」「川沿いに住宅区画を設定して」「工業地域と高速道路をつなぐ道路を建設して」といった依頼ができます。
 
-## ツール一覧（114 個）
+## ツール一覧（115 個）
 
 ### 状態と表示
 
@@ -98,6 +98,7 @@ MCP サーバーは [dotenv](https://github.com/motdotla/dotenv) を使って `m
 | `cs2_ping` | ブリッジの稼働状況、Mod のバージョン、ゲームモード（読み込み中も応答） |
 | `cs2_list_mods` | 読み込まれたコード Mod（バージョン、状態、読み込みエラー）と、有効な Paradox Mods プレイセットの Mod を一覧表示 |
 | `cs2_list_playsets` / `cs2_activate_playset` | Paradox Mods のプレイセット一覧、同期状態、未ダウンロードの Mod 数／別のプレイセットに切り替え（メインメニューのみ。切り替え後はゲームの再起動が必要） |
+| `cs2_add_mods_to_playset` | Mod を ID でプレイセットに追加（メインメニューのみ） |
 | `cs2_game_state` | モード、都市名、一時停止・速度、ゲーム内の日付と時刻 |
 | `cs2_city_overview` | 人口、幸福度、健康度、資金、XP、日付 |
 | `cs2_screenshot` | 現在の画面を PNG で取得（フレーム終了時に撮影、既定の幅は 1280px）。`clean=true` でゲームの UI を除外 |

@@ -22,7 +22,7 @@ const CHANGES = `
   set_district_policy set_line_policy set_line_vehicles set_camera editor_time dismiss_popups set_popups
   place_building editor_place_asset build_road connect_road build_grid cancel_grid upgrade_road
   set_junction_control place_roadside place_shoreline create_district rename_district place_transit_stop
-  create_transit_line create_route build_asset_package launch_game activate_playset
+  create_transit_line create_route build_asset_package launch_game activate_playset add_mods_to_playset
 `;
 
 /** Removes or overwrites something, drops unsaved progress, or cannot simply be taken back. */
@@ -33,7 +33,7 @@ const DESTRUCTIVE = `
 `;
 
 /** Talks to Paradox Mods, not only to the game on this computer. */
-const ONLINE = "paradox_mods_info upload_assets set_mod_visibility activate_playset";
+const ONLINE = "paradox_mods_info upload_assets set_mod_visibility activate_playset add_mods_to_playset";
 
 const names = (list: string) => list.trim().split(/\s+/).map((name) => `cs2_${name}`);
 const online = new Set(names(ONLINE));

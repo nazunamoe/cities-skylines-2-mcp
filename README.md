@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (114 tools)
+## Tool Reference (115 tools)
 
 ### State & view
 
@@ -98,6 +98,7 @@ With the game running and a save loaded, example requests include "How are my ci
 | `cs2_ping` | Bridge liveness, mod version, game mode (responds even while loading) |
 | `cs2_list_mods` | Loaded code mods (version, state, load errors) and the mods in the active Paradox Mods playset |
 | `cs2_list_playsets` / `cs2_activate_playset` | List the Paradox Mods playsets, sync state and missing downloads / make another one active (main menu only; restart the game afterwards) |
+| `cs2_add_mods_to_playset` | Add mods to a playset by id (main menu only) |
 | `cs2_game_state` | Mode, city name, pause/speed, in-game date & time |
 | `cs2_city_overview` | Population, happiness, health, money, XP, date |
 | `cs2_screenshot` | Current view as PNG (end-of-frame capture, default 1280px wide); `clean=true` leaves out the game UI |
