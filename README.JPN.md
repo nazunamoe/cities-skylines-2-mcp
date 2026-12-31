@@ -218,7 +218,7 @@ MCP サーバーは [dotenv](https://github.com/motdotla/dotenv) を使って `m
 | `cs2_dismiss_popups` | 開いているマイルストーン・特殊施設のポップアップを閉じる（強制一時停止を解除） |
 | `cs2_set_popups` | 進行を妨げるゲームのポップアップを無効にする、または Mod に自動で閉じさせる |
 | `cs2_save_game` | セーブを実行（大量の変更を行う前に推奨） |
-| `cs2_list_saves` / `cs2_load_save` | セーブの一覧表示／ID を指定して読み込み（未保存の進行状況は失われます。チートオプションを使用したセーブは拒否されます） |
+| `cs2_list_saves` / `cs2_load_save` | セーブの一覧表示／ID を指定して読み込み（未保存の進行状況は失われます。チートオプションを使用したセーブは `allowCheats` が true の場合のみ読み込めます） |
 | `cs2_list_maps` / `cs2_new_game` | 新しい都市で使えるマップと建物テーマの一覧／通常ルールで新しい都市を開始。都市やエディターを開いている場合は `discardUnsaved` が必要 |
 | `cs2_launch_game` / `cs2_quit_game` | Paradox ランチャーを使わずに、エディター、最後のセーブ、メインメニューのいずれかでゲームを起動（Windows、Steam の起動が必要）／正常に終了。都市やエディターを開いている場合は `discardUnsaved` が必要 |
 

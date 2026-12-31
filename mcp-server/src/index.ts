@@ -1760,11 +1760,14 @@ server.registerTool(
     title: "Load a save",
     description:
       "Load a save by id from cs2_list_saves. Unsaved progress is lost. " +
+      "A save that uses cheat options (unlimited money, unlock all, unlock all map tiles) is refused unless " +
+      "allowCheats is true; set it only when the user asked for that save, such as their own test city. " +
       "Poll cs2_game_state until the city is loaded.",
-    inputSchema: { saveId: z.string() },
+    inputSchema: { saveId: z.string(), allowCheats: z.boolean().optional() },
   },
-  async ({ saveId }) => {
+  async ({ saveId, allowCheats }) => {
     const params = new URLSearchParams({ saveId });
+    if (allowCheats) params.set("allowCheats", "true");
     try {
       return jsonResult(await bridgeJson(`/game/load?${bridgeQueryString(params)}`));
     } catch (err) {

@@ -226,7 +226,7 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | `cs2_dismiss_popups` | 열려 있는 마일스톤/시그니처 팝업 닫기(강제 일시정지 해제) |
 | `cs2_set_popups` | 게임 진행을 막는 팝업을 끄거나 모드가 자동으로 닫도록 설정 |
 | `cs2_save_game` | 저장 실행(대규모 변경 전에 권장) |
-| `cs2_list_saves` / `cs2_load_save` | 저장 목록 조회 / ID로 저장 불러오기(저장하지 않은 진행 상황은 사라지며, 치트 옵션을 사용한 저장은 거부) |
+| `cs2_list_saves` / `cs2_load_save` | 저장 목록 조회 / ID로 저장 불러오기(저장하지 않은 진행 상황은 사라지며, 치트 옵션을 사용한 저장은 `allowCheats`가 true일 때만 불러옴) |
 | `cs2_list_maps` / `cs2_new_game` | 새 도시에 쓸 수 있는 맵과 건물 테마 목록 / 일반 규칙으로 새 도시 시작. 도시나 에디터가 열려 있으면 `discardUnsaved` 필요 |
 | `cs2_launch_game` / `cs2_quit_game` | Paradox 런처 없이 게임을 에디터, 마지막 저장, 메인 메뉴로 시작(Windows, Steam 실행 필요) / 정상 종료. 도시나 에디터가 열려 있으면 `discardUnsaved` 필요 |
 

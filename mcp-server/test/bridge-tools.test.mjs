@@ -203,6 +203,9 @@ test("editor placement, props, saves and clean screenshots reach the right route
   assert.equal(request.method, "POST");
   assert.equal(request.url.pathname, "/game/load");
   assert.equal(request.url.searchParams.get("saveId"), "abc");
+  assert.equal(request.url.searchParams.has("allowCheats"), false);
+  request = await call("cs2_load_save", { saveId: "abc", allowCheats: true });
+  assert.equal(request.url.searchParams.get("allowCheats"), "true");
 
   request = await call("cs2_list_playsets", {});
   assert.equal(request.method, "GET");

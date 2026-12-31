@@ -222,7 +222,7 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 | `cs2_dismiss_popups` | 关闭里程碑/地标解锁弹窗（解除强制暂停） |
 | `cs2_set_popups` | 关闭游戏的阻断式弹窗选项，或让 Mod 自动关闭弹窗 |
 | `cs2_save_game` | 触发存档（建议在大批量改动前调用） |
-| `cs2_list_saves` / `cs2_load_save` | 列出存档 / 按 ID 加载存档（未保存的进度会丢失；使用过作弊选项的存档会被拒绝） |
+| `cs2_list_saves` / `cs2_load_save` | 列出存档 / 按 ID 加载存档（未保存的进度会丢失；使用过作弊选项的存档仅在 `allowCheats` 为 true 时加载） |
 | `cs2_list_maps` / `cs2_new_game` | 列出新城市可用的地图与建筑主题 / 以普通规则开始新城市；若城市或编辑器处于打开状态，需要 `discardUnsaved` |
 | `cs2_launch_game` / `cs2_quit_game` | 不经 Paradox 启动器，直接启动游戏进入编辑器、最近存档或主菜单（Windows，需运行 Steam）/ 正常关闭游戏；若城市或编辑器处于打开状态，需要 `discardUnsaved` |
 

@@ -218,7 +218,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_dismiss_popups` | 關閉已開啟的里程碑／標誌性建築彈出視窗（解除強制暫停） |
 | `cs2_set_popups` | 關閉遊戲的阻擋式彈出視窗，或讓模組自動關閉它們 |
 | `cs2_save_game` | 觸發存檔（建議在大量變更前使用） |
-| `cs2_list_saves` / `cs2_load_save` | 列出存檔／依 ID 載入存檔（未儲存的進度會遺失；使用過作弊選項的存檔會被拒絕） |
+| `cs2_list_saves` / `cs2_load_save` | 列出存檔／依 ID 載入存檔（未儲存的進度會遺失；使用過作弊選項的存檔僅在 `allowCheats` 為 true 時載入） |
 | `cs2_list_maps` / `cs2_new_game` | 列出新城市可用的地圖與建築主題／以一般規則開始新城市；若城市或編輯器處於開啟狀態，需要 `discardUnsaved` |
 | `cs2_launch_game` / `cs2_quit_game` | 不經 Paradox 啟動器，直接啟動遊戲進入編輯器、最近的存檔或主選單（Windows，需執行 Steam）／正常關閉遊戲；若城市或編輯器處於開啟狀態，需要 `discardUnsaved` |
 

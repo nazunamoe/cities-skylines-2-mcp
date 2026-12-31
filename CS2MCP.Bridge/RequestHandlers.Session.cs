@@ -12,7 +12,8 @@ namespace CS2MCP
     /// List maps / saves, start a new game, load a save.
     /// Uses the same MenuUISystem entry points as the main menu UI, so the game runs its
     /// normal flow. Cheat options (unlimited money, unlock all, unlock all map tiles) are
-    /// always forced off for new games and refused for loads.
+    /// always forced off for new games. A save that uses them is refused unless the caller
+    /// passes allowCheats=true, and then keeps the options it was saved with.
     /// </summary>
     public sealed partial class RequestHandlers
     {
@@ -227,12 +228,17 @@ namespace CS2MCP
             {
                 return BridgeResponse.Error(404, "save not found: " + saveId);
             }
+            request.TryGetBool("allowCheats", out bool allowCheats);
             var options = save.options != null ? new Dictionary<string, bool>(save.options) : new Dictionary<string, bool>();
             foreach (string cheat in kCheatOptions)
             {
                 if (options.TryGetValue(cheat, out bool on) && on)
                 {
-                    return BridgeResponse.Error(403, "save uses cheat option '" + cheat + "'; refusing to load");
+                    if (allowCheats)
+                    {
+                        continue;
+                    }
+                    return BridgeResponse.Error(403, "save uses cheat option '" + cheat + "'; refusing to load without allowCheats=true");
                 }
                 options[cheat] = false;
             }
