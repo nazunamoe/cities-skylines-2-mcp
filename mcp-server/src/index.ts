@@ -12,6 +12,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { deployAsset, KINDS } from "./asset-deploy.js";
+import { deployAssets, readDeployList } from "./asset-deploy-batch.js";
 import { isLocalBridge, launchGame } from "./game-process.js";
 import { waitForSimulation } from "./simulation-wait.js";
 import { annotationsFor } from "./tool-annotations.js";
@@ -849,6 +850,23 @@ server.registerTool(
   },
 );
 
+const deployAssetSchema = {
+  ...importFolderSchema,
+  kind: z.enum(Object.keys(KINDS) as [string, ...string[]]).describe(
+    "Preset. Needs in properties: " + Object.entries(KINDS).map(([name, k]) => `${name}: ${k.requires.join(" and ")}`).join("; ")),
+  lot: z
+    .object({ width: z.number().int().min(1).max(60), depth: z.number().int().min(1).max(60) })
+    .describe("Lot size in cells of 8 m"),
+  properties: z
+    .record(z.unknown())
+    .optional()
+    .describe('Names as in cs2_set_asset_properties; they win over the preset, e.g. {"households": 109}'),
+  entrance: z.object(entranceSchema).optional().describe("Leave out to keep the asset's spawn points and paths as they are"),
+  entrances: z.array(z.object(entranceSchema)).min(1).max(20).optional().describe("Instead of entrance: every entrance gets a spawn point and a path"),
+  icon: z.string().optional().describe("Absolute path of a PNG for the menu"),
+  texts: assetTexts.optional(),
+};
+
 server.registerTool(
   "cs2_deploy_asset",
   {
@@ -860,19 +878,7 @@ server.registerTool(
       "'Pedestrian Spawn Location' and 'Invisible Pedestrian Path' of the asset. Use dryRun first. Stops at the first error and says " +
       "which steps are done. Does not publish anything. Only 'apartment' was tried with real assets so far; check the others' results.",
     inputSchema: {
-      ...importFolderSchema,
-      kind: z.enum(Object.keys(KINDS) as [string, ...string[]]).describe(
-        "Preset. Needs in properties: " + Object.entries(KINDS).map(([name, k]) => `${name}: ${k.requires.join(" and ")}`).join("; ")),
-      lot: z
-        .object({ width: z.number().int().min(1).max(60), depth: z.number().int().min(1).max(60) })
-        .describe("Lot size in cells of 8 m"),
-      properties: z
-        .record(z.unknown())
-        .optional()
-        .describe('Names as in cs2_set_asset_properties; they win over the preset, e.g. {"households": 109}'),
-      entrance: z.object(entranceSchema).optional().describe("Leave out to keep the asset's spawn points and paths as they are"),
-      icon: z.string().optional().describe("Absolute path of a PNG for the menu"),
-      texts: assetTexts.optional(),
+      ...deployAssetSchema,
       skipImport: z.boolean().optional().describe("Only set up the asset that was imported from this folder before"),
       dryRun: z.boolean().optional().describe("Validate without changing anything; a new asset can only be checked up to its import"),
       waitSeconds: z.number().int().min(5).max(600).optional().describe("How long to wait for the import, default 45"),
@@ -881,6 +887,33 @@ server.registerTool(
   async (args) => {
     try {
       return jsonResult(await deployAsset(args, bridgeCall));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "cs2_deploy_assets",
+  {
+    title: "Import and set up many buildings",
+    description:
+      "Do what cs2_deploy_asset does for every building of a list, one after the other. The list is a JSON file " +
+      '{"root"?: "..", "assets": [{"folder", "kind", "lot", "properties"?, "entrance"?, "icon"?, "texts"?, "note"?} or {"folder", "skip": "reason"}]} ' +
+      "with the fields of cs2_deploy_asset; relative paths start at the file's folder. An asset that fails does not stop the others. " +
+      "Returns after maxSeconds at the latest once the current asset is through; as long as the result has 'next', call again with its " +
+      "values. Use dryRun first. Does not publish anything.",
+    inputSchema: {
+      list: z.string().describe("Absolute path of the JSON file"),
+      only: z.array(z.string().min(1)).min(1).optional().describe("Only these assets, by folder name"),
+      skipImport: z.array(z.string().min(1)).optional().describe("Assets whose import an earlier call already did, as given in 'next'"),
+      dryRun: z.boolean().optional().describe("Validate without changing anything; new assets can only be checked up to their import"),
+      maxSeconds: z.number().int().min(5).max(3600).optional().describe("Start no further asset after this time, default 45; stay below your client's time limit"),
+    },
+  },
+  async ({ list, ...options }) => {
+    try {
+      return jsonResult(await deployAssets(await readDeployList(list, deployAssetSchema), options, bridgeCall));
     } catch (err) {
       return errorResult(err);
     }

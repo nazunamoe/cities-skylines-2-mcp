@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (113 tools)
+## Tool Reference (114 tools)
 
 ### State & view
 
@@ -174,6 +174,7 @@ Regression checks: `cd mcp-server && npm test`; from the repository root,
 | `cs2_plan_asset_path` | Find a way from the entrance to the edge of the lot around the ground-floor walls, with a small map; changes nothing |
 | `cs2_get_asset_text` / `cs2_set_asset_text` | Read an asset's name and description; set them per language on your own assets (with dry run) |
 | `cs2_deploy_asset` | Do all of it in one go: import or update a building folder, then lot size, settings for its kind (apartment, mixed use, commercial, office), name, icon, spawn point and path (with dry run) |
+| `cs2_deploy_assets` | Do the same for every building of a JSON list, in several calls if it takes long. One failed building does not stop the others; relative paths in the list start at its folder |
 | `cs2_set_asset_icon` | Use an image as the asset's menu icon and signature unlock picture |
 | `cs2_build_asset_package` | Package one or more of your own assets (.cok) without uploading |
 | `cs2_paradox_mods_info` | Your mods, the available tags, and the online state and visibility of one mod (read only) |

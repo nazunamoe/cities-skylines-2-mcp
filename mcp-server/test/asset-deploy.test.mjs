@@ -63,6 +63,19 @@ test("a known building is updated and not converted again", async () => {
   assert.deepEqual(g.changed(), ["/editor/asset/set"]);
 });
 
+test("every entrance gets a spawn point and a path, and the old ones go only once", async () => {
+  const g = game();
+  const entrances = [{ x: 1, z: 2, facing: 180, edge: "nearest" }, { x: 5, z: 6 }, { x: 7, z: 8 }];
+  await g.run({ entrance: undefined, entrances });
+  assert.deepEqual(g.calls.filter((c) => c.route.endsWith("/path/plan")).map((c) => c.params.edge), ["nearest", undefined, undefined]);
+  const spots = g.calls.filter((c) => c.route === "/editor/asset/subobjects/set");
+  assert.equal(spots.length, 1);
+  assert.deepEqual(spots[0].params.add.map((s) => s.rotation), [180, 0, 0]);
+  const nets = g.calls.filter((c) => c.route === "/editor/asset/subnets/set");
+  assert.deepEqual(nets.map((c) => c.params.remove), ["Invisible Pedestrian Path", undefined, undefined]);
+  await assert.rejects(g.run({ entrances }), /not both/);
+});
+
 test("a dry run changes nothing", async () => {
   const fresh = game();
   assert.equal((await fresh.run({ dryRun: true })).complete, false);

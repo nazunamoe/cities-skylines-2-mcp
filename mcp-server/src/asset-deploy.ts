@@ -33,13 +33,22 @@ export const KINDS: Record<string, Kind> = {
 const SPAWN = "Pedestrian Spawn Location";
 const PATH = "Invisible Pedestrian Path";
 
+export interface Entrance {
+  x: number;
+  z: number;
+  facing?: number;
+  edge?: string;
+}
+
 export interface DeployOptions {
   folder: string;
   root?: string;
   kind: string;
   lot: { width: number; depth: number };
   properties?: Record<string, unknown>;
-  entrance?: { x: number; z: number; facing?: number; edge?: string };
+  /** One entrance, or all of them in `entrances`. */
+  entrance?: Entrance;
+  entrances?: Entrance[];
   icon?: string;
   texts?: Record<string, unknown>;
   skipImport?: boolean;
@@ -48,7 +57,7 @@ export interface DeployOptions {
 }
 
 type Reply = Record<string, any>;
-type Call = (route: string, params: Record<string, unknown>) => Promise<unknown>;
+export type Call = (route: string, params: Record<string, unknown>) => Promise<unknown>;
 
 /** Stops with the steps done so far, so that the caller knows what is already in the asset. */
 export class DeployError extends Error {}
@@ -59,7 +68,9 @@ export async function deployAsset(
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => number = Date.now,
 ) {
-  const { folder, root, lot, entrance, dryRun = false } = options;
+  const { folder, root, lot, dryRun = false } = options;
+  if (options.entrance && options.entrances) throw new DeployError("give entrance or entrances, not both; nothing was changed");
+  const entrances = options.entrances ?? (options.entrance ? [options.entrance] : []);
   const kind = KINDS[options.kind];
   if (!kind) throw new DeployError(`unknown kind '${options.kind}'`);
   const properties: Record<string, unknown> = { ...kind.properties, ...options.properties };
@@ -128,13 +139,15 @@ export async function deployAsset(
 
   const asset = { prefab };
   // Before any setting is changed, since this is the step that most often needs another try.
-  let points: { x: number; z: number }[] = [];
+  const ways: { x: number; z: number }[][] = [];
   let map: string[] | undefined;
-  if (entrance) {
-    const plan = await step("plan path", "/editor/asset/path/plan",
+  // One entrance keeps the plain step name.
+  const nth = (name: string, index: number) => (entrances.length > 1 ? `${name} ${index + 1}` : name);
+  for (const [index, entrance] of entrances.entries()) {
+    const plan = await step(nth("plan path", index), "/editor/asset/path/plan",
       { ...asset, ...entrance, lotWidth: lot.width, lotDepth: lot.depth },
       (r) => ({ length: r.length, edge: r.edge, wallClearance: r.wallClearance, points: r.points }));
-    points = plan.points;
+    ways.push(plan.points);
     map = plan.map;
   }
 
@@ -159,14 +172,16 @@ export async function deployAsset(
       await settle();
     }
   }
-  if (entrance) {
-    await step("spawn point", "/editor/asset/subobjects/set", {
-      ...asset, remove: SPAWN, dryRun,
-      add: [{ object: SPAWN, x: points[0].x, z: points[0].z, rotation: entrance.facing ?? 0 }],
-    }, (r) => ({ x: points[0].x, z: points[0].z, replaced: r.removed }));
-    await settle();
-    await step("path", "/editor/asset/subnets/set", { ...asset, net: PATH, remove: PATH, points, dryRun },
-      (r) => ({ segments: r.added?.length, replaced: r.removed }));
+  if (entrances.length) {
+    const spots = ways.map(([{ x, z }], index) => ({ object: SPAWN, x, z, rotation: entrances[index].facing ?? 0 }));
+    await step("spawn point", "/editor/asset/subobjects/set", { ...asset, remove: SPAWN, dryRun, add: spots },
+      (r) => ({ spots: spots.map(({ x, z }) => ({ x, z })), replaced: r.removed }));
+    for (const [index, points] of ways.entries()) {
+      await settle();
+      // Only the first call clears the old paths, or each would remove the one before.
+      await step(nth("path", index), "/editor/asset/subnets/set", { ...asset, net: PATH, remove: index ? undefined : PATH, points, dryRun },
+        (r) => ({ segments: r.added?.length, replaced: r.removed }));
+    }
   }
   return { prefab, dryRun, complete: true, steps, map, warnings,
     unchecked: unchecked.length ? unchecked : undefined,

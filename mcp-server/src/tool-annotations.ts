@@ -28,7 +28,7 @@ const CHANGES = `
 /** Removes or overwrites something, drops unsaved progress, or cannot simply be taken back. */
 const DESTRUCTIVE = `
   demolish zone_area replace_road replace_net specialized_area reshape_district delete_district
-  delete_transit_line buy_map_tiles save_game new_game load_save quit_game import_asset deploy_asset set_asset_properties
+  delete_transit_line buy_map_tiles save_game new_game load_save quit_game import_asset deploy_asset deploy_assets set_asset_properties
   set_asset_subobjects set_asset_path set_asset_text set_asset_icon upload_assets set_mod_visibility
 `;
 
