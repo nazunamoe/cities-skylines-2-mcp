@@ -29,11 +29,11 @@ const CHANGES = `
 const DESTRUCTIVE = `
   demolish zone_area replace_road replace_net specialized_area reshape_district delete_district
   delete_transit_line buy_map_tiles save_game new_game load_save quit_game import_asset deploy_asset deploy_assets set_asset_properties
-  set_asset_subobjects set_asset_path set_asset_text set_asset_icon upload_assets set_mod_visibility
+  set_asset_subobjects set_asset_path set_asset_text set_asset_icon upload_assets set_mod_visibility set_mod_title
 `;
 
 /** Talks to Paradox Mods, not only to the game on this computer. */
-const ONLINE = "paradox_mods_info upload_assets set_mod_visibility activate_playset add_mods_to_playset";
+const ONLINE = "paradox_mods_info upload_assets set_mod_visibility set_mod_title activate_playset add_mods_to_playset";
 
 const names = (list: string) => list.trim().split(/\s+/).map((name) => `cs2_${name}`);
 const online = new Set(names(ONLINE));

@@ -89,7 +89,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 
 啟動遊戲並載入存檔後，可以提出這類請求：「看看我的城市財政狀況」、「在河邊劃設一片住宅區」、「蓋一條路把工業區接上高速公路」。
 
-## 工具總覽（115 個）
+## 工具總覽（116 個）
 
 ### 狀態與畫面
 
@@ -174,6 +174,7 @@ MCP 伺服器透過 [dotenv](https://github.com/motdotla/dotenv) 讀取 `mcp-ser
 | `cs2_upload_assets` | 將一個或多個自製資產作為新模組上傳（除非另行要求，否則為**私人**），或更新現有模組（支援試執行） |
 | `cs2_publish_status` | 最近一次打包、上傳或可見性變更工作的進度與結果 |
 | `cs2_set_mod_visibility` | 將自己的模組設為私人、隱藏、不公開列出（僅限連結）或公開 |
+| `cs2_set_mod_title` | 僅更改自己已發佈模組的標題 |
 
 這些工具在已開啟的資產編輯器中使用。上傳時使用遊戲中已登入的 Paradox 帳號。新模組一律先以隱藏（hidden）狀態建立，待 Paradox Mods 處理完成後，再切換為所要求的可見性（預設為私人）。Paradox 要求揭露生成式 AI 的使用情形，請使用 `aiTags` 與 `aiDisclosure`。
 

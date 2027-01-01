@@ -89,7 +89,7 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 
 启动游戏并读取存档后，可以提出这样的请求："看看我的城市财政状况"、"在河边划一片住宅区"、"修一条路把工业区接上高速"。
 
-## 工具总览（115 个）
+## 工具总览（116 个）
 
 ### 状态与画面
 
@@ -179,6 +179,7 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 | `cs2_upload_assets` | 将一个或多个自制资产作为新 Mod 上传（除非另行要求，否则为**私有**），或更新现有 Mod（支持试运行） |
 | `cs2_publish_status` | 最近一次打包、上传或可见性变更任务的进度与结果 |
 | `cs2_set_mod_visibility` | 将自己的 Mod 设为私有、隐藏、不公开列出（仅限链接）或公开 |
+| `cs2_set_mod_title` | 仅更改自己已发布 Mod 的标题 |
 
 这些工具在已打开的资产编辑器中使用。上传使用游戏中已登录的 Paradox 账号。新 Mod 一律先以隐藏（hidden）状态创建，待 Paradox Mods 处理完成后，再切换为所请求的可见性（默认为私有）。Paradox 要求披露生成式 AI 的使用情况，请使用 `aiTags` 和 `aiDisclosure`。
 

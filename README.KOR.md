@@ -89,7 +89,7 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 
 게임을 실행하고 세이브를 불러온 상태에서 "우리 도시의 재정 상태는 어때?", "강가에 주거 구역을 지정해 줘", "공업 지역과 고속도로를 잇는 도로를 지어 줘"와 같이 요청할 수 있습니다.
 
-## 도구 목록(115개)
+## 도구 목록(116개)
 
 ### 상태 및 화면
 
@@ -182,6 +182,7 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | `cs2_upload_assets` | 직접 만든 에셋을 하나 이상 묶어 새 모드로 업로드(따로 요청하지 않으면 **비공개**)하거나 기존 모드 업데이트(드라이 런 지원) |
 | `cs2_publish_status` | 가장 최근의 패키지, 업로드, 공개 범위 변경 작업의 진행 상황과 결과 |
 | `cs2_set_mod_visibility` | 내 모드를 비공개, 숨김, 일부 공개(링크), 공개 중 하나로 변경 |
+| `cs2_set_mod_title` | 올린 내 모드의 제목만 변경 |
 
 이 도구들은 열려 있는 에셋 에디터에서 동작합니다. 업로드에는 게임에 로그인된 Paradox 계정을 사용합니다. 새 모드는 항상 숨김(hidden) 상태로 만들어지며, Paradox Mods의 처리가 끝나면 요청한 공개 범위(기본값은 비공개)로 바뀝니다. Paradox는 생성형 AI 사용을 밝히도록 요구하므로 `aiTags`와 `aiDisclosure`를 사용하세요.
 

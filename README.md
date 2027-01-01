@@ -89,7 +89,7 @@ The repository root also contains a [.mcp.json](.mcp.json) that registers the `c
 
 With the game running and a save loaded, example requests include "How are my city's finances?", "Zone a residential area by the river" and "Build a road connecting the industrial area to the highway".
 
-## Tool Reference (115 tools)
+## Tool Reference (116 tools)
 
 ### State & view
 
@@ -182,6 +182,7 @@ Regression checks: `cd mcp-server && npm test`; from the repository root,
 | `cs2_upload_assets` | Upload one or more of your own assets as a new mod, **private** unless you ask otherwise, or update a mod (with dry run) |
 | `cs2_publish_status` | Progress and result of the latest package, upload or visibility job |
 | `cs2_set_mod_visibility` | Make one of your mods private, hidden, unlisted or public |
+| `cs2_set_mod_title` | Change only the title of one of your published mods |
 
 These tools work in the open asset editor. Uploads use the Paradox account logged in to the game. A new mod is always hidden at first; once Paradox Mods has processed it, the tool switches it to the requested visibility (private by default). Paradox asks authors to disclose the use of generative AI: use `aiTags` and `aiDisclosure`.
 

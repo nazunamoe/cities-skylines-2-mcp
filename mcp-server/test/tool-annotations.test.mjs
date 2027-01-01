@@ -13,7 +13,7 @@ test("every tool says whether it only reads, changes or destroys", () => {
     assert.equal(typeof hints.openWorldHint, "boolean", name);
     if (!hints.readOnlyHint) assert.equal(typeof hints.destructiveHint, "boolean", name);
   }
-  for (const name of ["cs2_demolish", "cs2_load_save", "cs2_quit_game", "cs2_upload_assets", "cs2_set_mod_visibility"]) {
+  for (const name of ["cs2_demolish", "cs2_load_save", "cs2_quit_game", "cs2_upload_assets", "cs2_set_mod_visibility", "cs2_set_mod_title"]) {
     assert.equal(byName.get(name).destructiveHint, true, name);
   }
 });

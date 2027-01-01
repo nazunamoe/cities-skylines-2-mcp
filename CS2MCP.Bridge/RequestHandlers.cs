@@ -123,6 +123,8 @@ namespace CS2MCP
                     return StartUpload(request);
                 case "/build/editor/upload/visibility":
                     return StartVisibilityChange(request);
+                case "/build/editor/upload/title":
+                    return StartTitleChange(request);
                 case "/build/editor/upload/info":
                     return StartUploadInfo(request);
                 case "/editor/asset/subobjects":

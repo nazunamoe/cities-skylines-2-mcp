@@ -459,6 +459,76 @@ namespace CS2MCP
             return BridgeResponse.Json(DescribeJob(job));
         }
 
+        /// <summary>Renames a published mod; its files, version and other texts stay as they are.</summary>
+        private static async Task ChangeTitle(PublishJob job, string modId, string title)
+        {
+            job.Step = "checking your mods";
+            List<IModsUploadSupport.ModInfo> mods = await ParadoxMods.ListAllModsByMe(Array.Empty<string>())
+                ?? throw new InvalidOperationException("could not read your mods; nothing was changed");
+            if (!mods.Any(m => m.m_PublishedID == modId))
+            {
+                throw new InvalidOperationException($"mod {modId} is not one of your mods");
+            }
+            IModsUploadSupport.ModInfo same = mods.FirstOrDefault(m => m.m_PublishedID != modId
+                && string.Equals(m.m_DisplayName?.Trim(), title, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(same.m_PublishedID))
+            {
+                throw new InvalidOperationException($"you already have a mod with this title (id {same.m_PublishedID})");
+            }
+            IContext context = SdkContext(ParadoxMods);
+            IModDetailsResult details = await context.Mods.GetDetails(modId);
+            if (!details.Success || details.Mod == null || details.Mod.State != ModState.Published)
+            {
+                throw new InvalidOperationException($"mod {modId} is not published yet, its title was not changed");
+            }
+            if (details.Mod.DisplayName == title)
+            {
+                return;
+            }
+            job.Step = "changing the title";
+            IModPublishingResult result = await context.Mods.PublishMod(new ModStagingData
+            {
+                Id = modId,
+                Version = details.Mod.LatestVersion ?? details.Mod.Version,
+                MetaData = new ModStagingMetaData { DisplayName = title },
+            });
+            if (!result.Success)
+            {
+                throw new InvalidOperationException($"the title of mod {modId} was not changed: {result.Error?.Message}");
+            }
+            Mod.Log.Info($"title of mod {modId}: {details.Mod.DisplayName} -> {title}");
+        }
+
+        private BridgeResponse StartTitleChange(BridgeRequest request)
+        {
+            if (!TryGetEditor(out BridgeResponse error))
+            {
+                return error;
+            }
+            request.Query.TryGetValue("modId", out string modId);
+            request.Query.TryGetValue("title", out string title);
+            title = title?.Trim();
+            if (string.IsNullOrEmpty(modId) || !modId.All(char.IsDigit))
+            {
+                return BridgeResponse.Error(400, "modId must be the number of one of your mods");
+            }
+            if (string.IsNullOrEmpty(title))
+            {
+                return BridgeResponse.Error(400, "missing 'title'");
+            }
+            if (!TryStartJob("title change", new List<PrefabBase>(), out PublishJob job, out error))
+            {
+                return error;
+            }
+            _ = RunJob(job, async () =>
+            {
+                await ChangeTitle(job, modId, title);
+                job.Step = "checking the mod";
+                job.Result = new { modId, asked = title, online = await ReadMod(modId) };
+            });
+            return BridgeResponse.Json(DescribeJob(job));
+        }
+
         /// <summary>Asks Paradox Mods for the tags and the player's mods, as opening the upload panel does.</summary>
         private static async Task<PdxAssetUploadHandle> OpenUpload(List<PrefabBase> prefabs)
         {

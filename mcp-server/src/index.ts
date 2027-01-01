@@ -1018,6 +1018,24 @@ server.registerTool(
 );
 
 server.registerTool(
+  "cs2_set_mod_title",
+  {
+    title: "Rename a mod",
+    description:
+      "Change only the title of one of the player's own published Paradox Mods, without uploading its files again. Visible to " +
+      "everyone who can see the mod, so only on the player's explicit request. Starts a background job; poll cs2_publish_status.",
+    inputSchema: { modId: z.string().regex(/^\d+$/), title: z.string().trim().min(1) },
+  },
+  async ({ modId, title }) => {
+    try {
+      return jsonResult(await bridgeJson(`/build/editor/upload/title?${new URLSearchParams({ modId, title })}`));
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
   "cs2_upload_assets",
   {
     title: "Upload assets to Paradox Mods",
