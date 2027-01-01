@@ -4,22 +4,22 @@ using Game.Simulation;
 namespace CS2MCP
 {
     /// <summary>
-    /// Time of day in the editor, set the way the editor's bottom bar does it:
-    /// an override of PlanetarySystem that only changes the lighting preview.
-    /// It is not saved with the map and ends when the editor closes.
+    /// Time of day in the editor or a city, set the way the editor's bottom bar does it:
+    /// an override of PlanetarySystem that only changes the lighting. The clock of a city
+    /// runs on as before. It is not saved and ends with the reset or the session.
     /// </summary>
     public sealed partial class RequestHandlers
     {
         private BridgeResponse GetEditorTime()
         {
-            return TryGetEditor(out BridgeResponse error)
+            return TryGetCityOrEditor(out _, out BridgeResponse error)
                 ? DescribeEditorTime(World.GetOrCreateSystemManaged<PlanetarySystem>())
                 : error;
         }
 
         private BridgeResponse SetEditorTime(BridgeRequest request)
         {
-            if (!TryGetEditor(out BridgeResponse error))
+            if (!TryGetCityOrEditor(out _, out BridgeResponse error))
             {
                 return error;
             }
@@ -33,7 +33,7 @@ namespace CS2MCP
             if (reset)
             {
                 planetary.overrideTime = false;
-                return BridgeResponse.Json(new { overridden = false, note = "the editor's own clock applies again from the next frame" });
+                return BridgeResponse.Json(new { overridden = false, note = "the real clock applies again from the next frame" });
             }
             // Written so that NaN is refused too.
             if (!request.TryGetFloat("hour", out float hour) || !(hour >= 0f && hour < 24f))
@@ -54,7 +54,7 @@ namespace CS2MCP
                 time = $"{minutes / 60:00}:{minutes % 60:00}",
                 hour = Math.Round(minutes / 60.0, 3),
                 overridden = planetary.overrideTime,
-                note = "lighting preview only; not saved with the map",
+                note = "lighting only; the clock of a city does not change and nothing is saved",
             });
         }
     }

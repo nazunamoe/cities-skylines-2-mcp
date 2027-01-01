@@ -166,7 +166,7 @@ MCP 서버는 [dotenv](https://github.com/motdotla/dotenv)로 `mcp-server/.env`�
 | 도구 | 설명 |
 |---|---|
 | `cs2_editor_place_asset` | 열려 있는 에셋 에디터에서 지정한 좌표나 카메라가 보는 지점에 건물/나무/소품 배치 |
-| `cs2_editor_time` | 열려 있는 에디터의 시각 조회, 설정, 초기화(조명 미리보기용이며 저장되지 않음) |
+| `cs2_editor_time` | 열려 있는 에디터나 도시에 보이는 시각 조회, 설정, 초기화(조명만 바뀌며 저장되지 않음) |
 | `cs2_check_import` | 가져오기 전에 모델 폴더(FBX + 텍스처)가 에셋 파이프라인의 이름 및 구성 규칙에 맞는지 검사 |
 | `cs2_import_asset` / `cs2_import_status` | 게임 자체의 가져오기 파이프라인으로 소품이나 건물 하나를 백그라운드에서 가져오기. 기존 에셋의 속성을 복사할 수 있으며, 요청하지 않으면 덮어쓰지 않음 |
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | 에디터에서 모든 건물과 소품의 속성 조회. 직접 만든 에셋은 세대수, XP, 구역, 자원, 비용을 바꾸거나 시그니처 건물로 전환해 저장(전체 검증, 드라이 런 지원) |

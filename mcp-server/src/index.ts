@@ -1110,14 +1110,14 @@ server.registerTool(
 server.registerTool(
   "cs2_editor_time",
   {
-    title: "Read or set the editor's time of day",
+    title: "Read or set the time of day shown in the editor or city",
     description:
-      "Time of day in the open editor, like the time slider in its bottom bar: use it to view an asset in daylight, at dusk " +
-      "or at night (lit windows). Without arguments it reads the time. It only changes the lighting preview and is not saved " +
-      "with the map. Take the screenshot in a separate call afterwards. Does not work in a city.",
+      "Time of day shown in the open editor or city, like the time slider in the editor's bottom bar: use it to view an asset in daylight, at dusk " +
+      "or at night (lit windows) at once. Without arguments it reads the time. It only changes the lighting: a city's clock and simulation go on " +
+      "as before, and nothing is saved. Take the screenshot in a separate call afterwards, and reset when done in a city.",
     inputSchema: {
       hour: z.number().min(0).lt(24).optional().describe("Hour of the day, 0 to below 24; decimals for minutes, e.g. 18.5 = 18:30"),
-      reset: z.boolean().optional().describe("true to return to the editor's own clock"),
+      reset: z.boolean().optional().describe("true to return to the real clock"),
     },
   },
   async ({ hour, reset }) => {

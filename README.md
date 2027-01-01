@@ -166,7 +166,7 @@ Regression checks: `cd mcp-server && npm test`; from the repository root,
 | Tool | Description |
 |---|---|
 | `cs2_editor_place_asset` | Place a building/tree/prop in the open asset editor, at coordinates or at the camera's look-at point |
-| `cs2_editor_time` | Read, set or reset the time of day in the open editor (lighting preview, not saved) |
+| `cs2_editor_time` | Read, set or reset the time of day shown in the open editor or city (lighting only, not saved) |
 | `cs2_check_import` | Check a model folder (FBX + textures) against the asset pipeline's naming and layout rules before importing |
 | `cs2_import_asset` / `cs2_import_status` | Import one prop or building in the open editor through the game's own import pipeline, optionally copying an existing asset's properties, as a background job; refuses to overwrite unless asked |
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | Read any building or prop in the open editor; change and save your own ones: households, XP, zone, resources, costs, or turn a building into a signature building (validated as a whole, with dry run) |

@@ -163,7 +163,7 @@ MCP server 通过 [dotenv](https://github.com/motdotla/dotenv) 读取 `mcp-serve
 | 工具 | 说明 |
 |---|---|
 | `cs2_editor_place_asset` | 在已打开的资产编辑器中，于指定坐标或相机注视点放置建筑/树木/道具 |
-| `cs2_editor_time` | 读取、设置或重置编辑器中的时刻（仅用于预览光照，不会保存） |
+| `cs2_editor_time` | 读取、设置或重置编辑器或城市中显示的时刻（仅改变光照，不会保存） |
 | `cs2_check_import` | 导入前检查模型文件夹（FBX + 贴图）是否符合资产管线的命名与结构规则 |
 | `cs2_import_asset` / `cs2_import_status` | 通过游戏自身的导入管线在后台导入一个道具或建筑，可复制现有资产的属性；除非明确要求，否则不会覆盖 |
 | `cs2_get_asset_properties` / `cs2_set_asset_properties` | 读取编辑器中任意建筑或道具的属性；可修改并保存自制资产的户数、XP、区划、资源、费用，或将建筑转为标志性建筑（整体校验，支持试运行） |
